@@ -1,13 +1,16 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ChevronDown, Heart, MapPin, Menu, MessageCircle, Phone, ShoppingCart, Truck, User, Zap } from "lucide-react";
+import { Heart, MapPin, Menu, MessageCircle, Phone, ShoppingCart, Truck, User, Zap } from "lucide-react";
 import { CountBadge } from "@/components/ui";
 import { formatTaka } from "@/lib/format";
 import { en } from "@/i18n/en";
-import { routes, storeInfo } from "@/config/store";
+import { headerNavLeading, routes } from "@/config/store";
+import type { Category, StoreInfo } from "@/lib/api/shell-types";
+import { menuCategories, telHref } from "@/lib/data/shell";
 import { Logo } from "./Logo";
 import { SearchBar } from "./SearchBar";
 import { CategoryNavLinks } from "./CategoryNavLinks";
+import { MegaMenu } from "./MegaMenu";
 
 /**
  * StoreHeader — PDF 29 (desktop, ≥1024px) and PDF 10 (mobile / tablet).
@@ -16,10 +19,13 @@ import { CategoryNavLinks } from "./CategoryNavLinks";
  *          → 52px category nav with the "All categories" trigger and "Flash sale".
  * Mobile:  36px announcement bar → 62px menu / centred logo / cart → search row.
  *
- * Counts and the cart total are static for now (P0-FE-05); live values arrive with
- * the cart and wishlist stories (P2-FE-04, P3).
+ * Categories and store info come from the API (AM-33); either may be null when the
+ * API is unreachable, and the header then renders without those parts.
+ * Counts and the cart total are 0 until the cart and wishlist stories (P2-FE-04, P3).
  */
 export type StoreHeaderProps = {
+  categories: Category[] | null;
+  storeInfo: StoreInfo | null;
   cartCount?: number;
   cartTotal?: number;
   wishlistCount?: number;
@@ -27,16 +33,29 @@ export type StoreHeaderProps = {
 
 const s = en.shell;
 
-export function StoreHeader({ cartCount = 0, cartTotal = 0, wishlistCount = 0 }: StoreHeaderProps) {
+export function StoreHeader({
+  categories,
+  storeInfo,
+  cartCount = 0,
+  cartTotal = 0,
+  wishlistCount = 0,
+}: StoreHeaderProps) {
+  const menu = menuCategories(categories);
+  const navItems = [
+    ...headerNavLeading,
+    ...menu.map((c) => ({ label: c.nameEn, href: routes.category(c.slug) })),
+  ];
+  const searchOptions = (categories ?? []).map((c) => ({ label: c.nameEn, value: c.slug }));
+
   return (
     <header className="bg-white">
-      <TopBar />
+      <TopBar storeInfo={storeInfo} />
 
       {/* ---------- desktop ---------- */}
       <div className="hidden lg:block">
         <div className="page-container flex h-header items-center gap-5 xl:gap-7">
           <Logo priority />
-          <SearchBar className="flex-1" />
+          <SearchBar className="flex-1" categories={searchOptions} />
           <div className="flex shrink-0 items-center gap-4.5">
             <Link href={routes.login} className="group flex items-center gap-2.5">
               <Circle>
@@ -66,19 +85,9 @@ export function StoreHeader({ cartCount = 0, cartTotal = 0, wishlistCount = 0 }:
         </div>
 
         <nav aria-label={s.mainNav} className="border-y border-border">
-          <div className="page-container flex h-nav items-stretch gap-3 xl:gap-5">
-            {/* Mega menu arrives with live categories (P1-FE-03). */}
-            <button
-              type="button"
-              aria-haspopup="true"
-              aria-expanded="false"
-              className="flex w-mega-trigger shrink-0 items-center gap-3 bg-primary px-5 text-16 font-semibold text-white"
-            >
-              <Menu size={20} strokeWidth={2} aria-hidden="true" />
-              <span className="flex-1 text-left">{s.allCategories}</span>
-              <ChevronDown size={18} strokeWidth={2} aria-hidden="true" />
-            </button>
-            <CategoryNavLinks />
+          <div className="page-container relative flex h-nav items-stretch gap-3 xl:gap-5">
+            <MegaMenu categories={categories ?? []} />
+            <CategoryNavLinks items={navItems} />
             <Link
               href={routes.flashSale}
               className="ml-auto flex shrink-0 items-center gap-2 pl-2 text-16 xl:px-4 font-semibold whitespace-nowrap text-rust hover:brightness-90"
@@ -113,34 +122,51 @@ export function StoreHeader({ cartCount = 0, cartTotal = 0, wishlistCount = 0 }:
           </Link>
         </div>
         <div className="page-container py-3">
-          <SearchBar variant="mobile" />
+          <SearchBar variant="mobile" categories={searchOptions} />
         </div>
       </div>
     </header>
   );
 }
 
-function TopBar() {
+function TopBar({ storeInfo }: { storeInfo: StoreInfo | null }) {
+  const announcement = storeInfo?.announcement?.textEn;
   return (
     <div className="bg-green-800 text-13 text-white">
-      {/* mobile: one centred line (PDF 10) */}
-      <p className="page-container flex h-topbar items-center justify-center lg:hidden">{s.topbarPromiseMobile}</p>
-      {/* desktop: promise left, links right (PDF 29) */}
+      {/* mobile: one centred line (PDF 10); hidden when the announcement is switched off */}
+      {announcement ? (
+        <p className="page-container flex h-topbar items-center justify-center lg:hidden">
+          <span className="truncate">{announcement}</span>
+        </p>
+      ) : null}
+      {/* desktop: announcement left, links right (PDF 29) */}
       <div className="page-container hidden h-topbar items-center justify-between gap-6 lg:flex">
-        <p className="flex min-w-0 items-center gap-2 truncate">
-          <Truck size={16} strokeWidth={1.75} aria-hidden="true" className="shrink-0" />
-          <span className="truncate">{s.topbarPromise}</span>
+        <p className="flex min-w-0 items-center gap-2">
+          {announcement ? (
+            <>
+              <Truck size={16} strokeWidth={1.75} aria-hidden="true" className="shrink-0" />
+              <span className="truncate">{announcement}</span>
+            </>
+          ) : null}
         </p>
         <ul className="flex shrink-0 items-center gap-7">
           <TopLink href={routes.trackOrder} icon={<MapPin size={15} strokeWidth={1.75} aria-hidden="true" />}>
             {s.trackOrder}
           </TopLink>
-          <TopLink href={storeInfo.hotlineHref} icon={<Phone size={15} strokeWidth={1.75} aria-hidden="true" />}>
-            {s.hotline(storeInfo.hotline)}
-          </TopLink>
-          <TopLink href={storeInfo.whatsappHref} external icon={<MessageCircle size={15} strokeWidth={1.75} aria-hidden="true" />}>
-            {s.whatsapp}
-          </TopLink>
+          {storeInfo?.hotline ? (
+            <TopLink href={telHref(storeInfo.hotline)} icon={<Phone size={15} strokeWidth={1.75} aria-hidden="true" />}>
+              {s.hotline(storeInfo.hotline)}
+            </TopLink>
+          ) : null}
+          {storeInfo?.whatsappUrl ? (
+            <TopLink
+              href={storeInfo.whatsappUrl}
+              external
+              icon={<MessageCircle size={15} strokeWidth={1.75} aria-hidden="true" />}
+            >
+              {s.whatsapp}
+            </TopLink>
+          ) : null}
         </ul>
       </div>
     </div>

@@ -15,6 +15,9 @@ import type { ApiEnvelope, ApiResult, PageMeta } from "./types";
  *
  * Works in server components too. There, cookies are not sent automatically:
  * pass them through `headers` when a server call needs the session.
+ * On the server, INTERNAL_API_KEY (a private env var, never NEXT_PUBLIC) is sent as
+ * X-Internal-Key so server rendering is not rate-limited per IP (all Vercel traffic
+ * shares a few IPs). It is undefined in the browser bundle, so it never leaks.
  */
 
 export const API_BASE_PATH = "/api/v1";
@@ -97,6 +100,9 @@ async function send<T, M>(path: string, opts: RequestOptions): Promise<ApiResult
 
   const h = new Headers(headers);
   h.set("Accept", "application/json");
+  if (typeof window === "undefined" && process.env.INTERNAL_API_KEY) {
+    h.set("X-Internal-Key", process.env.INTERNAL_API_KEY);
+  }
   let payload: BodyInit | undefined;
   if (body !== undefined) {
     if (isBodyInit(body)) {
