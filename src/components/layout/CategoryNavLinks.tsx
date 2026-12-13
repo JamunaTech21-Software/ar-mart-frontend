@@ -1,0 +1,34 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { cn } from "@/lib/cn";
+import { headerNav } from "@/config/store";
+
+/** Category links in the desktop nav row; the current one is green with a 3px underline (PDF 29). */
+export function CategoryNavLinks() {
+  const pathname = usePathname();
+
+  return (
+    <ul className="flex h-full min-w-0 items-stretch overflow-hidden">
+      {headerNav.map((item) => {
+        const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+        return (
+          <li key={item.href} className="flex">
+            <Link
+              href={item.href}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "flex items-center border-b-[3px] px-2.5 pt-[3px] text-15 whitespace-nowrap transition-colors xl:px-[15px] xl:text-16",
+                "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
+                active ? "border-primary font-semibold text-primary" : "border-transparent text-ink hover:text-primary",
+              )}
+            >
+              {item.label}
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

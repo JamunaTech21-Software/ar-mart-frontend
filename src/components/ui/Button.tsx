@@ -1,0 +1,119 @@
+import Link from "next/link";
+import type { ComponentProps, ReactNode } from "react";
+import { cn } from "@/lib/cn";
+
+/**
+ * Buttons — PDF page 22.
+ * Variants: primary (green, buying), accent (orange, the one urgent action),
+ * outline (secondary), text, danger. Disabled = "out of stock" look.
+ * Sizes: md 44px (storefront), sm 34px (admin "Save" / "Export"),
+ * pill 52px ("SHOP NOW").
+ */
+export type ButtonVariant = "primary" | "accent" | "outline" | "text" | "danger";
+export type ButtonSize = "md" | "sm" | "pill";
+
+type StyleProps = {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  fullWidth?: boolean;
+  iconStart?: ReactNode;
+  iconEnd?: ReactNode;
+};
+
+const base =
+  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap font-semibold transition-[filter,background-color] select-none " +
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary " +
+  "disabled:cursor-not-allowed aria-disabled:cursor-not-allowed aria-disabled:pointer-events-none";
+
+const sizes: Record<ButtonSize, string> = {
+  md: "h-control rounded-lg px-5 text-16",
+  sm: "h-[34px] rounded-sm px-3.5 text-14",
+  pill: "h-[52px] rounded-pill px-7 text-20",
+};
+
+const variants: Record<ButtonVariant, string> = {
+  primary: "bg-primary text-white hover:brightness-95",
+  accent: "bg-orange text-ink hover:brightness-95",
+  outline: "border-[1.5px] border-primary bg-white text-primary hover:bg-green-50",
+  text: "bg-transparent text-ink hover:text-primary",
+  danger: "bg-red text-white hover:brightness-95",
+};
+
+/** "Out of stock" style from PDF 22 (and PDF 27 uses an outline variant of it on cards). */
+const disabledLook = "bg-primary-disabled text-white border-transparent hover:brightness-100";
+
+export function buttonClasses({
+  variant = "primary",
+  size = "md",
+  fullWidth,
+  disabled,
+  className,
+}: StyleProps & { disabled?: boolean; className?: string }): string {
+  return cn(
+    base,
+    sizes[size],
+    variants[variant],
+    disabled && disabledLook,
+    fullWidth && "w-full",
+    className,
+  );
+}
+
+function Content({ iconStart, iconEnd, children }: StyleProps & { children?: ReactNode }) {
+  return (
+    <>
+      {iconStart}
+      {children}
+      {iconEnd}
+    </>
+  );
+}
+
+export type ButtonProps = StyleProps & ComponentProps<"button">;
+
+export function Button({
+  variant,
+  size,
+  fullWidth,
+  iconStart,
+  iconEnd,
+  className,
+  disabled,
+  type = "button",
+  children,
+  ...rest
+}: ButtonProps) {
+  return (
+    <button
+      type={type}
+      disabled={disabled}
+      className={buttonClasses({ variant, size, fullWidth, disabled, className })}
+      {...rest}
+    >
+      <Content iconStart={iconStart} iconEnd={iconEnd}>
+        {children}
+      </Content>
+    </button>
+  );
+}
+
+export type ButtonLinkProps = StyleProps & ComponentProps<typeof Link>;
+
+export function ButtonLink({
+  variant,
+  size,
+  fullWidth,
+  iconStart,
+  iconEnd,
+  className,
+  children,
+  ...rest
+}: ButtonLinkProps) {
+  return (
+    <Link className={buttonClasses({ variant, size, fullWidth, className })} {...rest}>
+      <Content iconStart={iconStart} iconEnd={iconEnd}>
+        {children}
+      </Content>
+    </Link>
+  );
+}
