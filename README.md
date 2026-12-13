@@ -36,3 +36,21 @@ All colours, font sizes, radii, shadows, breakpoints and layout sizes are in `sr
 | `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` | Public storefront URL for canonical URLs and metadata |
 
 Both are required; the build fails with a clear message if either is missing. Set them in Vercel → Project Settings → Environment Variables.
+
+## API client
+
+All backend calls go through `src/lib/api` (base URL `NEXT_PUBLIC_API_URL` + `/api/v1`, cookies included).
+
+```ts
+import { api, userMessage } from "@/lib/api";
+
+const { data, meta } = await api.get<Product[]>("/products", { query: { page: 1, limit: 20 } });
+await api.post("/cart/items", { productId, qty });          // JSON body
+await api.post("/admin/uploads", formData);                  // multipart upload
+
+try { /* ... */ } catch (err) { showAlert(userMessage(err)); } // ApiError → safe English text
+```
+
+- Errors throw `ApiError` with `code`, `status` and `details` (validation fields). `status` is 0 for network errors and timeouts.
+- In the browser, a 401 triggers one `POST /auth/refresh` and a retry. Parallel 401s share one refresh.
+- Server components can pass `cache` / `next: { revalidate, tags }`. Cookies are not forwarded automatically on the server; pass them in `headers` when needed.
