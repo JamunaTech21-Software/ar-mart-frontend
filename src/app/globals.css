@@ -1,0 +1,33 @@
+@import "tailwindcss";
+@import "../styles/tokens.css";
+
+/* Font families come from next/font CSS variables (src/styles/fonts.ts). */
+@theme inline {
+  --font-*: initial;
+  --font-sans: var(--font-hind-siliguri), sans-serif; /* body */
+  --font-display: var(--font-poppins), sans-serif; /* headings and numbers */
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100dvh;
+    overflow-x: hidden; /* rule 3: no horizontal scroll at any width */
+    background-color: var(--color-cream);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-14);
+    line-height: var(--text-14--line-height);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+  }
+}
