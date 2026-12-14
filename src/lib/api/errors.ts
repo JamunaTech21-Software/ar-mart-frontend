@@ -58,10 +58,10 @@ export function userMessage(err: unknown): string {
       return en.errors.timeout;
   }
   if (err.status === 401) return en.errors.unauthorized;
+  if (err.status === 404) return en.errors.notFound; // backend 404 text is technical ("Route GET /x not found")
   if (err.status === 429) return en.errors.rateLimited;
   if (err.status >= 400 && err.status < 500 && err.code !== ClientErrorCode.HTTP && err.message) {
     return err.message;
   }
-  if (err.status === 404) return en.errors.notFound;
   return en.errors.server;
 }

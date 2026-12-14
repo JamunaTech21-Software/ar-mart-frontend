@@ -3,15 +3,16 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
-import { headerNav } from "@/config/store";
 
-/** Category links in the desktop nav row; the current one is green with a 3px underline (PDF 29). */
-export function CategoryNavLinks() {
+export type NavItem = { label: string; href: string };
+
+/** Links in the desktop nav row; the current one is green with a 3px underline (PDF 29). */
+export function CategoryNavLinks({ items }: { items: readonly NavItem[] }) {
   const pathname = usePathname();
 
   return (
     <ul className="flex h-full min-w-0 items-stretch overflow-hidden">
-      {headerNav.map((item) => {
+      {items.map((item) => {
         const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
         return (
           <li key={item.href} className="flex">

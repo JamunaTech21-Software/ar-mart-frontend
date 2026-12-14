@@ -1,15 +1,26 @@
 import { ChevronDown, Search } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { en } from "@/i18n/en";
-import { routes, searchCategories } from "@/config/store";
+import { routes } from "@/config/store";
+
+export type SearchCategoryOption = { label: string; value: string };
 
 /**
  * Header search (PDF 29 desktop, PDF 10 mobile).
  * A plain GET form to /search?q=&category= so it works without JavaScript.
+ * Category options come from GET /categories (passed in by the header).
  * Desktop: 48px pill, 2px primary border, category dropdown, "Search" button.
  * Mobile: 44px pill with an icon-only button.
  */
-export function SearchBar({ variant = "desktop", className }: { variant?: "desktop" | "mobile"; className?: string }) {
+export function SearchBar({
+  variant = "desktop",
+  categories = [],
+  className,
+}: {
+  variant?: "desktop" | "mobile";
+  categories?: readonly SearchCategoryOption[];
+  className?: string;
+}) {
   const desktop = variant === "desktop";
   const inputId = `site-search-${variant}`;
 
@@ -35,7 +46,8 @@ export function SearchBar({ variant = "desktop", className }: { variant?: "deskt
             defaultValue=""
             className="h-full min-w-[118px] cursor-pointer appearance-none bg-transparent pr-8 pl-5 text-15 font-semibold text-ink outline-none focus-visible:underline"
           >
-            {searchCategories.map((c) => (
+            <option value="">{en.shell.allCategories}</option>
+            {categories.map((c) => (
               <option key={c.value} value={c.value}>
                 {c.label}
               </option>
