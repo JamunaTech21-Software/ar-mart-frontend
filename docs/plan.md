@@ -63,6 +63,11 @@ Each phase runs in order. **The next phase starts only after verification.**
 4. **Verification.** Samin checks the phase end to end against the PDF and the acceptance criteria. Bugs become Jira **Bug** issues in the same sprint.
 5. **Phase closed.** The sprint is completed and the next phase starts.
 
+**Sub-phases (from Phase 1).** A phase is split into sub-phases (1A, 1B, …). In each sub-phase the backend stories are finished and their Jira Done comments posted first; then the frontend connects to those endpoints **while the backend builds the next sub-phase**. Verification (step 4) still happens once, at the end of the phase. Rules:
+- The frontend starts a sub-phase only when all its BE stories are Done and the endpoints are in Swagger.
+- Response shapes shared across sub-phases (e.g. the product summary used by ProductCard) are fixed in the sub-phase that introduces them; later sub-phases only add fields, never rename or remove.
+- In Jira, sub-phase stories have a `[1A]`-style summary prefix and a `phase-1a` label, and the backlog is ranked in sub-phase order.
+
 ### 3.2 Git and repos
 - Two separate GitHub repos: `ar-mart-backend` and `ar-mart-frontend`.
 - **Samin handles all git and GitHub operations by hand.** Claude never commits, pushes or branches.
@@ -83,7 +88,7 @@ Each phase runs in order. **The next phase starts only after verification.**
 | 3 Cart & Checkout | AM Phase 3 – Cart & Checkout | AM-4 | AM-53 – AM-65 (QA: AM-65) |
 | 4 Confirmation & Tracking | AM Phase 4 – Confirmation & Tracking | AM-5 | AM-66 – AM-75 (QA: AM-75) |
 
-Labels: `BE`, `FE`, `QA` and `phase-N`. QA tasks are assigned to Samin; FE stories are unassigned until the frontend developer joins Jira.
+Labels: `BE`, `FE`, `QA`, `phase-N` and, from Phase 1, the sub-phase label `phase-1a` … `phase-1d`. Phase 1 also has AM-76 (P1-FE-03b) and AM-77 (P1-FE-06b), split off on 2026-12-13. Assignees: `BE` stories and QA tasks → Samin; `FE` stories → Md. Nisad Islam (frontend developer).
 
 ### 3.4 Claude on both machines
 Both developers use Claude Code. The design and plan must be available in the **frontend repo** because the `AR_Mart/` root is not in any repo:
@@ -105,6 +110,7 @@ Both developers use Claude Code. The design and plan must be available in the **
 | 01 | Home | `/` |
 | 02 | Category / Search results | `/category/[slug]`, `/search?q=` |
 | 03 | Product detail | `/product/[slug]` |
+| 02 (reused) | Offer zone | `/offers`: the category/search layout with the "on offer" filter preset (linked from the nav, the Offer zone tile and banners) |
 | 04 | Cart (checkout step 1) | `/cart` |
 | 05 | Checkout (step 2) | `/checkout` |
 | 06 | Order confirmation (step 3) | `/order/[orderNo]/confirmation` |
@@ -166,49 +172,74 @@ ar-mart-backend/
       catalog/ content/ auth/ customer/ cart/ checkout/ orders/ payments/ uploads/ admin/...
     middleware/      auth, error handler, rate limit, upload
     lib/             prisma client, logger, sms (interface + mock), stripe
+    db/seed/         seed runner + steps (idempotent; `npm run seed`)
+    generated/       Prisma Client (generated, git-ignored)
     app.ts  server.ts
   uploads/           (Docker volume)
-  docker-compose.yml  Dockerfile  .env.example
+  docker/            migrate.sh (migrate job), mysql-init/ (dev shadow DB)
+  docker-compose.yml  Dockerfile  prisma.config.ts  .env.example
 ```
 
 ### 5.2 API conventions
 - Base path `/api/v1`. Public routes: `/api/v1/...`. Customer routes need a customer session. Admin routes: `/api/v1/admin/...`, behind admin auth.
 - Every response has the same shape: `{ success, data, meta? }` or `{ success: false, error: { code, message, details? } }`.
 - Pagination: `?page=&limit=`, with `meta: { page, limit, total, totalPages }`.
-- Money is stored as an integer in **poisha** (1/100 Taka), or in whole Taka if the client confirms there are no fractions. It is sent to the frontend as a number with the currency `BDT`.
-- Every new endpoint is documented in Swagger in the same story that adds it.
+- Money is stored as an integer in **poisha** (1/100 Taka). **The API sends Taka as a plain number** (`"price": 180`, or `180.5`); the currency is always BDT, so the frontend just formats `৳180`. Discounts are sent as whole percents (`discountPercent: 14`).
+- **Product cards:** every endpoint that lists products (home, list, search, related) returns the same **ProductSummary** shape (PDF 27): image, names, the shown variant (id, SKU, label, price, compareAtPrice), discountPercent, stockStatus (`IN_STOCK` / `LOW_STOCK` / `OUT_OF_STOCK`; exact stock is not public), allowPreorder, badges, rating {average, count}, soldCount. Fields may be added later, never renamed or removed. Cost prices are never sent to the storefront.
+- **Text in two languages:** public endpoints return both languages side by side (`nameBn` / `nameEn`, `textBn` / `textEn`, …); the frontend shows English now and switches to Bangla later without API changes, and one cached response serves both.
+- **Images:** responses carry full URLs (`imageUrl`, built from `PUBLIC_URL`); the database stores upload paths.
+- Every new endpoint is documented in Swagger in the same story that adds it: Swagger UI at `/api/docs`, spec at `/api/docs/openapi.json` (OpenAPI 3.1). Docs are generated from the same Zod schemas the code validates with: each module has a `<module>.docs.ts` that calls `registry.registerPath(...)`, imported in `src/docs/openapi.ts`. A test validates the whole spec.
+- `GET /api/v1/health`: 200 with version, uptime and database status; 503 `SERVICE_UNAVAILABLE` when MySQL does not answer within 2 s. Used by the Docker health check.
+- **Error codes** (`error.code`, part of the API contract; new ones can be added, existing ones are never renamed):
+
+  | HTTP | code | When |
+  |---|---|---|
+  | 400 | `BAD_REQUEST` | Generic bad request |
+  | 400 | `INVALID_JSON` | Body is not valid JSON |
+  | 400 | `VALIDATION_ERROR` | Field errors; `details` is a list of `{ location: body\|query\|params, path, message }` |
+  | 401 | `UNAUTHORIZED` | Not signed in or session expired |
+  | 403 | `FORBIDDEN` | Signed in but not allowed |
+  | 404 | `NOT_FOUND` | Unknown route or record |
+  | 409 | `CONFLICT` | Already exists (e.g. phone already registered) |
+  | 413 | `PAYLOAD_TOO_LARGE` | Body over 1 MB (upload limits are separate) |
+  | 415 | `UNSUPPORTED_MEDIA_TYPE` | Unsupported encoding |
+  | 429 | `TOO_MANY_REQUESTS` | Rate limit hit |
+  | 500 | `INTERNAL_ERROR` | Unexpected; message is generic, details are only in the server log |
+  | 503 | `SERVICE_UNAVAILABLE` | A dependency is down (e.g. health check when MySQL does not answer) |
 
 ### 5.3 Environment variables (`.env.example`)
-```
-NODE_ENV=development
-PORT=4100
-DATABASE_URL=mysql://armart:armart@db:3306/armart
-JWT_ACCESS_SECRET=
-JWT_REFRESH_SECRET=
-CORS_ORIGINS=http://localhost:3000
-UPLOAD_DIR=uploads                 # files are written to ./uploads on the server
-MAX_UPLOAD_MB=10
-PUBLIC_URL=http://localhost:4100   # base for file links; on the server use the public HTTPS API address
-STRIPE_SECRET_KEY=sk_test_...
-STRIPE_WEBHOOK_SECRET=whsec_...
-SMS_PROVIDER=mock                  # mock = OTP printed to the log
-```
+The full, commented list lives in the backend repo's `.env.example` (AM-8). `src/config/env.ts` validates it on start-up, and the API refuses to start with a clear list of problems.
+- **Required:** `DATABASE_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` (32+ characters, different from each other, example values refused in production), `CORS_ORIGINS`, `PUBLIC_URL`.
+- **With defaults:** `NODE_ENV`, `PORT` (4100), `JWT_ACCESS_TTL` (15m), `JWT_REFRESH_TTL` (30d), `UPLOAD_DIR` (uploads), `MAX_UPLOAD_MB` (10), `SMS_PROVIDER` (mock).
+- **Optional until Phase 3:** `STRIPE_SECRET_KEY` (`sk_test_`/`sk_live_`), `STRIPE_WEBHOOK_SECRET` (`whsec_`).
+- **Docker Compose only:** `API_PORT` (4100), `DB_PORT` (3310, bound to 127.0.0.1), `SEED_ON_START`, `MYSQL_*`.
+- **Security and logging (AM-11):** `TRUST_PROXY` (0 locally, **1 on the server** behind the reverse proxy), `RATE_LIMIT_WINDOW_SECONDS` / `RATE_LIMIT_MAX` (60 s / 300 per client IP on `/api`), `INTERNAL_API_KEY` (optional), `LOG_LEVEL` (info), `API_DOCS` (true: serve `/api/docs`).
+- **Next.js server-side calls:** many shoppers' requests reach the API from a few shared Vercel IPs. The frontend server must send header `X-Internal-Key: <INTERNAL_API_KEY>` (server-side only, never in browser code) so its calls skip the per-IP rate limit.
+- Only `src/config` reads `process.env`. Comments in `.env` files go on their own lines, because Docker Compose doesn't strip comments that follow a value.
 
 ### 5.4 Image uploads
-- Files are saved under `UPLOAD_DIR`, organised by type and date (e.g. `uploads/products/2026/12/<uuid>.webp`), with random file names.
-- Maximum size is `MAX_UPLOAD_MB`. Only JPG, PNG and WebP are accepted; the type is checked from the file's content, not only its extension.
-- Files are served as static files at `{PUBLIC_URL}/uploads/...` with long cache headers. The API returns full URLs.
-- In Docker, `uploads/` is a **named volume**, so files survive restarts and redeploys.
-- The frontend adds the API host to the image settings (`next.config` `images.remotePatterns`).
+- `POST /api/v1/uploads/images?folder=products|categories|banners|content`, multipart field **`files`** (1–10 images). Returns, per file, `{ path, url, mimeType, size }`. **Store `path` in the database**; build URLs from it.
+- Only **JPG, PNG and WebP**, detected from the file's bytes (name and declared type are ignored). GIF and SVG are refused (SVG can carry scripts). Over `MAX_UPLOAD_MB` → 413; wrong type → 415.
+- Saved as `uploads/<folder>/<yyyy>/<mm>/<uuid>.<ext>`, written atomically, in the original format (no server-side conversion; `next/image` optimises for shoppers).
+- Served at `{PUBLIC_URL}/uploads/<path>` with `Cache-Control: public, max-age=31536000, immutable` and `Cross-Origin-Resource-Policy: cross-origin`. Missing files → JSON 404; paths cannot escape the folder; hidden files are not served.
+- **Admin-only:** refused with 403 in production until admin sign-in protects it (Phase 5). Works locally for development.
+- In Docker, `uploads/` is the named volume `uploads`, so files survive restarts and redeploys.
+- Frontend: add the API host to `images.remotePatterns` in `next.config` (e.g. `http://localhost:4100/uploads/**`, and the server's HTTPS address).
 
 ### 5.5 Main data model (Prisma, grows by phase)
-- **Category:** nameBn, nameEn, slug, parentId, icon/image, sortOrder, showInMenu.
-- **Product:** nameBn, nameEn, slug, description, usage & storage, brand, tags, badges (new, bestSeller, hotDeal, pureNatural), status (draft/published), showOnHomepage, allowPreorder, metaTitle, metaDescription.
-- **ProductVariant:** weight label, SKU, price, compareAtPrice, costPrice, stock, lowStockThreshold.
-- **ProductImage:** url, sortOrder.
-- **Review:** rating, text, customer, status.
-- **HeroSlide, HomeSection** (key, enabled, sortOrder), **AnnouncementBar, StoreInfo** (hotline, WhatsApp, email, social links, address).
-- **FlashSale:** start, end and product prices. **Combo:** a product flagged as combo.
+- **Category** (built in AM-21): nameBn, nameEn, slug, parentId (tree), imagePath or icon, sortOrder (menu order), showInMenu. A category with products or children cannot be deleted.
+- **Brand** (name, slug) and **Tag** (lowercase name, linked through ProductTag).
+- **Product** (built in AM-21): nameBn/En, slug, shortDescriptionBn/En (text under the price, PDF 03), descriptionBn/En and usageBn/En (sanitised HTML for the two tabs), category (one), brand (optional), tags, status DRAFT/PUBLISHED, showOnHomepage, allowPreorder, badges isNewArrival / isBestSeller / isHotDeal / isPureNatural (the discount badge is calculated), metaTitle, metaDescription, **defaultVariant** (its price, SKU and stock represent the product in lists, cards and price sorting; the admin "Pricing" box edits it), publishedAt, and kept-up-to-date ratingAverage, reviewCount and soldCount (for the rating filter and popularity sort).
+- **ProductVariant** (built in AM-21): labelBn/En (chip text, e.g. ২৫০ গ্রাম / 250g), weightGrams (weight filter; null if not sold by weight), SKU (unique), price, compareAtPrice, costPrice (admin only, never sent to the storefront), stock, lowStockThreshold (default 20), sortOrder.
+- **ProductImage:** path (from the uploads API), sortOrder; the first image is the main one.
+- **Review:** rating 1–5, body, authorName, status PENDING/APPROVED/REJECTED (only approved ones are shown and counted); customer link added in Phase 2.
+- MySQL CHECK constraints: rating 1–5, prices and counts not negative. Deleting a product removes its variants, images, reviews and tag links.
+- **HeroSlide** (built in AM-22): headline, subtitle, button text (Bn/En), link, desktop (1600×640) and mobile (800×800) images, optional startsAt/endsAt, isActive, sortOrder. "Scheduled" = active but not started yet.
+- **HomeSection** (AM-22): one row per section (HERO, TRUST_STRIP, CATEGORIES, FLASH_SALE, BEST_SELLERS, BRAND_BANNER, COMBO_OFFERS, JUST_FOR_YOU, TESTIMONIALS) with enabled and sortOrder; **created by the migration**, all enabled. `settings` JSON holds content with no admin form in the designs: HERO promo tiles, TRUST_STRIP badges, BRAND_BANNER banner.
+- **AnnouncementBar** and **StoreInfo** (AM-22): single rows (id 1) created by the migration. StoreInfo: tagline, hotline, WhatsApp, email, address, socialLinks, footerColumns and deliveryHighlights (product page delivery box) as JSON.
+- All JSON fields are validated by Zod schemas in `src/modules/content/content.schemas.ts` (links must be site paths or http(s); images must be upload paths).
+- **FlashSale** (AM-22): startsAt, endsAt, isActive; **FlashSaleItem**: variant, salePrice, quantityLimit, soldCount (the "% sold" bar). **Testimonial**: quote, author, location, rating, isActive, sortOrder (content from sample data; no admin form in the designs).
+- **Combo offers:** products in the "Combo offers" category (no separate model).
 - **Customer:** name, phone (unique), email, passwordHash. **OtpCode, RefreshToken, Address** (division, district, thana, full address, label, isDefault). **WishlistItem.**
 - **Division / District / Thana:** Bangladesh location data, loaded as seed data.
 - **DeliveryZone:** name, covers, charge, time, active. **StoreSetting:** freeDeliveryOver, minimumOrder.
@@ -223,7 +254,7 @@ SMS_PROVIDER=mock                  # mock = OTP printed to the log
 
 Status key: ⬜ not started · 🟨 in progress · ✅ verified
 
-### Phase 0 — Foundation ⬜
+### Phase 0 — Foundation 🟨
 **Goal:** both developers can run the stack locally, and the shared building blocks exist.
 
 | ID | Type | Story | Acceptance criteria |
@@ -247,25 +278,56 @@ Status key: ⬜ not started · 🟨 in progress · ✅ verified
 ### Phase 1 — Catalog & Home ⬜
 **Goal:** visitors can browse the home page, categories, search and product details with realistic sample data.
 
+Runs in four **sub-phases** (§3.1). In each, the BE stories are done first; then the FE stories connect to them while BE builds the next sub-phase.
+
+| Sub-phase | BE (Jira) | then FE (Jira) |
+|---|---|---|
+| **1A Data and site shell** | P1-BE-01, 02, 03, 04, 09 (AM-21, 22, 23, 24, 29) | P1-FE-03a header/footer, P1-FE-06a CategoryTile (AM-33, AM-36) |
+| **1B Home page** | P1-BE-08 (AM-28) | P1-FE-06b ProductCard, P1-FE-01, P1-FE-02 (AM-77, AM-31, AM-32) |
+| **1C Category and search** | P1-BE-05, 06 (AM-25, AM-26) | P1-FE-04, P1-FE-03b header search (AM-34, AM-76) |
+| **1D Product detail and SEO** | P1-BE-07, 10 (AM-27, AM-30) | P1-FE-05, P1-FE-07 (AM-35, AM-37) |
+| **Verification** | | P1-QA-01 (AM-38), once at the end of the phase |
+
+1A builds the whole catalog and content database and the sample data, because every later endpoint reads from it. The product summary shape (ProductCard) is fixed in 1B and reused unchanged in 1C and 1D.
+
+#### 1A — Data and site shell
 | ID | Type | Story | Acceptance criteria |
 |---|---|---|---|
 | P1-BE-01 | BE | Prisma models: Category, Product, ProductVariant, ProductImage, Brand/Tag, Review | Migration applied |
 | P1-BE-02 | BE | Content models: HeroSlide, HomeSection, AnnouncementBar, StoreInfo, FlashSale | Migration applied |
-| P1-BE-03 | BE | Sample data: the 12 home-page categories from PDF 01 (Spices, Ground spices, Rice & lentils, Oil & ghee, Honey, Dates, Nuts & seeds, Pickles, Tea & drinks, Combo offers, Organic, Offer zone) with the sub-categories from PDF 17 (Spices › Ground spices / Whole spices); about 30 products with variants, images, reviews, 3 hero slides, flash sale, store info | Home and category pages look like the PDF using only sample data |
-| P1-BE-04 | BE | `GET /categories` (tree, menu order, product counts) and `GET /categories/:slug` | Sorted by sortOrder; includes counts |
-| P1-BE-05 | BE | `GET /products`: filters for category (including child categories), price range, weight, in stock, on offer, min rating; sort by popularity, newest, price ascending and descending; pagination | Matches the filters on PDF page 02 |
-| P1-BE-06 | BE | Search: `GET /products?q=`, matching Bangla and English names, SKU and tags, optionally limited to one category (header category dropdown) | Partial matches work |
-| P1-BE-07 | BE | `GET /products/:slug`: variants, images, badges, rating summary (average and 5→1 breakdown), reviews (paged), related products, delivery info | Matches PDF page 03 |
-| P1-BE-08 | BE | `GET /home`: announcement bar, hero slides (active and scheduled), enabled sections in order, trust strip, category tiles, flash sale with end time, best sellers, combos, "just for you" (paged), testimonials | Section order and on/off come from the DB |
-| P1-BE-09 | BE | `GET /store-info`: hotline, WhatsApp, email, social links, footer links, delivery promise | — |
-| P1-BE-10 | BE | `GET /seo/sitemap`: published product and category slugs with updatedAt | Feeds the Next.js sitemap |
+| P1-BE-03 | BE | Sample data (built in AM-23): 13 categories (the home-page ones plus Spices › Ground / Whole / Mixed spices), 34 products with variants, images and ~1,000 reviews (spice products use the PDF's names, prices, SKUs and stock), 3 hero slides (one scheduled), a running flash sale, store info, announcement, home section settings (promo tiles, trust strip, 12 category tiles, brand banner) and 3 testimonials. Product photos come from the PDF; other products have labelled placeholders. Never loaded in production | Home and category pages look like the PDF using only sample data |
+| P1-BE-04 | BE | `GET /categories` (tree in menu order; productCount = published products incl. sub-categories; imageUrl or icon; showInMenu) and `GET /categories/:slug` (children, parent, breadcrumb). Built in AM-24 | Sorted by sortOrder; includes counts |
+| P1-BE-09 | BE | `GET /store-info`: tagline, hotline, WhatsApp (+ ready wa.me link), email, address, social links, footer link columns, product-page delivery box, **and the announcement bar** (needed by the header on every page). Built in AM-29 | — |
+| P1-FE-03a | FE | Header and footer with live data: mega menu "All categories", category nav (from `GET /categories`), store info in header and footer (from `GET /store-info`) | Matches PDF 01 / 10; nothing hard-coded |
+| P1-FE-06a | FE | CategoryTile with live data (PDF 28) | Matches PDF 28 and the PDF 01 categories grid |
+
+#### 1B — Home page
+| ID | Type | Story | Acceptance criteria |
+|---|---|---|---|
+| P1-BE-08 | BE | `GET /home` (built in AM-28): the enabled sections in the admin's order, each with its content: hero (live slides + promo tiles), trust strip, category tiles, running flash sale (endsAt, sale vs regular price, sold %), best sellers, brand banner, combos, just for you (page 1 + hasMore) and testimonials; `serverTime` for the countdown. `GET /home/just-for-you?page=` for "load more". The announcement bar is in `GET /store-info` | Section order and on/off come from the DB |
+| P1-FE-06b | FE | ProductCard with live data (PDF 27); the same component everywhere | Matches PDF 27 |
 | P1-FE-01 | FE | Home page, desktop (PDF 01): hero slider and promo tiles, trust strip, categories grid, flash sale with countdown, best sellers, brand banner, combo offers, just for you with "load more", testimonials | Pixel-close to the PDF |
 | P1-FE-02 | FE | Home page, mobile (PDF 10) and tablet | Pixel-close to PDF 10 |
-| P1-FE-03 | FE | Header with live data: mega menu "All categories", category nav, search with category dropdown | — |
+
+#### 1C — Category and search
+| ID | Type | Story | Acceptance criteria |
+|---|---|---|---|
+| P1-BE-05 | BE | `GET /products` (built in AM-25): category page, `/offers` and search in one endpoint. Filters: `category` (with sub-categories), `subcategory` checkboxes, `minPrice`/`maxPrice` (Taka), `weight` (grams), `inStock`, `onOffer`, `minRating`; sort `popular` (default), `newest`, `price_asc`, `price_desc`; `page`/`limit` (12, max 48). `meta.facets`: options with counts and price slider limits. Cards use ProductSummary; a weight/price/stock/offer filter shows the matching variant | Matches the filters on PDF page 02 |
+| P1-BE-06 | BE | Search (built in AM-26): `GET /products?q=` (with `category` from the header dropdown): every word must partly match the Bangla or English name, a SKU or a tag; case-insensitive; `%`/`_` matched literally; default sort `relevance` (whole name, SKU, name start, contains, then popularity) | Partial matches work |
 | P1-FE-04 | FE | Category and search page (PDF 02): breadcrumb, filter sidebar or mobile drawer, active filter chips, sorting, pagination; filters kept in the URL | Shareable URLs; SEO meta tags |
+| P1-FE-03b | FE | Header search: category dropdown and search box, linked to the search page (`GET /products?q=&category=`) | Query and category kept in the URL |
+
+#### 1D — Product detail and SEO
+| ID | Type | Story | Acceptance criteria |
+|---|---|---|---|
+| P1-BE-07 | BE | `GET /products/:slug`: variants, images, badges, rating summary (average and 5→1 breakdown), reviews (paged), related products, delivery info | Matches PDF page 03 |
+| P1-BE-10 | BE | `GET /seo/sitemap`: published product and category slugs with updatedAt | Feeds the Next.js sitemap |
 | P1-FE-05 | FE | Product detail (PDF 03): gallery, weight chips change price and stock, quantity, add to cart and buy now (wired up in P3), WhatsApp order link, delivery info box, tabs (description, usage & storage, reviews), rating summary, related products | JSON-LD Product schema |
-| P1-FE-06 | FE | ProductCard and CategoryTile with live data (PDF 27, 28) | — |
 | P1-FE-07 | FE | SEO: per-page metadata, Open Graph tags, `sitemap.xml`, `robots.txt`, canonical URLs | Lighthouse SEO score of 95 or higher |
+
+#### Verification
+| ID | Type | Story | Acceptance criteria |
+|---|---|---|---|
 | P1-QA-01 | Task | **Phase 1 verification** (Samin) | All pages match the PDF at 390, 768, 1024 and 1440 |
 
 ### Phase 2 — Customer accounts ⬜
@@ -344,6 +406,11 @@ Status key: ⬜ not started · 🟨 in progress · ✅ verified
 | 2026-12-13 | Images stored on the backend disk (`UPLOAD_DIR`, `MAX_UPLOAD_MB=10`, `PUBLIC_URL`). |
 | 2026-12-13 | English UI first; Bangla and English names stored in the DB from the start. |
 | 2026-12-13 | **The frontend must match the client PDF exactly and be fully responsive** (client requirement). |
+| 2026-12-13 | Database times are stored in **UTC** (MySQL runs at +00:00); convert to Asia/Dhaka only for display. |
+| 2026-12-13 | Docker: a one-off `migrate` service applies Prisma migrations (and sample data when `SEED_ON_START=true`) before the API starts. The API image has no Prisma CLI. |
+| 2026-12-13 | From Phase 1, phases run in **sub-phases**: BE finishes a sub-phase, then FE connects to it while BE builds the next; verification once per phase. P1-FE-03 and P1-FE-06 split into a/b (AM-76, AM-77). |
+| 2026-12-13 | **Offer zone is not a category**: it is a link to `/offers` (products with a compare-at price). The 12 home category tiles are a list in the CATEGORIES section settings (category slugs, or a link tile for Offer zone); Ground spices is a sub-category of Spices that also has its own tile. Category product counts include sub-categories. |
+| 2026-12-14 | **Product list:** one `GET /products` serves the category page, `/offers` (`onOffer=true`) and search. A product's "price" for filtering and sorting is the price of the variant the card shows: the default variant, or the first variant that passes the weight/price/stock/offer filters. Filter counts are computed in memory over the category/search scope (exact counts, fine for a few thousand products; move to a search index beyond that). No brand filter and no search suggestions: neither is in the design. |
 | 2026-12-13 | Defaults (change if needed): SMS mocked until go-live; Google login later; undesigned pages (Reports, Inventory, footer content pages) out of scope for now. |
 
 ## 8. Open questions

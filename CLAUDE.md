@@ -48,5 +48,7 @@ Do not change backend code. If an endpoint is missing or wrong, comment on the B
 ## Phase workflow
 Backend builds the phase → Jira updated → **frontend builds the phase** → Samin verifies against the PDF → next phase.
 
+From Phase 1, phases run in **sub-phases** (1A, 1B, 1C, 1D; see `docs/plan.md` §3.1 and §6). Start a sub-phase's FE stories only when all of its BE stories are Done, then build them against the real API while the backend works on the next sub-phase. In Jira, stories have a `[1A]`-style prefix and a `phase-1a` label; take them in backlog order.
+
 ## Plan copy
 `docs/plan.md` is a copy. The master is maintained by the backend developer (Samin) and synced here when it changes. Do not edit it here; propose changes in Jira.
