@@ -37,6 +37,7 @@ export const en = {
     shopNow: "Shop now",
     viewOffers: "View offers",
     categories: "Shop by category",
+    categoriesShort: "Categories",
     allCategories: "All categories",
     endsIn: "Ends in:",
     timeLeft: (hours: number, minutes: number) => `${hours} hours ${minutes} minutes left`,

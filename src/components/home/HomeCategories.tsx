@@ -15,7 +15,13 @@ export function HomeCategories({ tiles }: { tiles: HomeCategoryTile[] }) {
   }));
   return (
     <>
-      <SectionHeader title={en.home.categories} href={routes.search} linkLabel={en.home.allCategories} />
+      <SectionHeader
+        title={en.home.categories}
+        mobileTitle={en.home.categoriesShort}
+        href={routes.search}
+        linkLabel={en.home.allCategories}
+        mobileLinkLabel={en.home.viewAll}
+      />
       <ul className="grid gap-tile-gap max-md:hidden md:grid-cols-4 lg:grid-cols-6">
         {items.map((tile) => (
           <li key={tile.href}>
@@ -23,7 +29,7 @@ export function HomeCategories({ tiles }: { tiles: HomeCategoryTile[] }) {
           </li>
         ))}
       </ul>
-      <ul className="-mr-(--gutter) flex gap-2 overflow-x-auto pr-(--gutter) [scrollbar-width:none] md:hidden">
+      <ul className="flex gap-3 overflow-x-auto [scrollbar-width:none] md:hidden">
         {items.map((tile) => (
           <li key={tile.href}>
             <CategoryTile {...tile} variant="round" />

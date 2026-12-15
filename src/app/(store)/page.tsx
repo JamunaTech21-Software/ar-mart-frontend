@@ -15,12 +15,17 @@ import type { HomeSection } from "@/lib/api/home-types";
 import { cn } from "@/lib/cn";
 import { getHome } from "@/lib/data/home";
 
-/** Space above each section, measured from PDF 01; most sections use the default. */
+/** Space above each section, measured from PDF 01 and PDF 10 (phones); most sections use the default. */
 const SPACING: Partial<Record<HomeSection["key"], string>> = {
-  TRUST_STRIP: "mt-5 md:mt-[22px]",
-  CATEGORIES: "mt-5 md:mt-[27px]",
+  TRUST_STRIP: "mt-[22px]",
+  CATEGORIES: "mt-[13px] md:mt-[27px]",
+  FLASH_SALE: "mt-5 md:mt-[50px]",
+  BEST_SELLERS: "mt-[17px] md:mt-[50px]",
 };
-const DEFAULT_SPACING = "mt-7 md:mt-[50px]";
+const DEFAULT_SPACING = "mt-[50px]";
+
+/** The phone design (PDF 10) has only these sections; the others appear from 768px up. */
+const ON_PHONES = new Set<HomeSection["key"]>(["HERO", "CATEGORIES", "FLASH_SALE", "BEST_SELLERS"]);
 
 /** Anchors used by the tab bar and the "Flash sale" nav link (config/store.ts). */
 const ANCHORS: Partial<Record<HomeSection["key"], string>> = { CATEGORIES: "categories", FLASH_SALE: "flash-sale" };
@@ -38,7 +43,11 @@ export default async function HomePage() {
             <section
               key={section.key}
               id={ANCHORS[section.key]}
-              className={cn("scroll-mt-5", i > 0 && (SPACING[section.key] ?? DEFAULT_SPACING))}
+              className={cn(
+                "scroll-mt-5",
+                i > 0 && (SPACING[section.key] ?? DEFAULT_SPACING),
+                !ON_PHONES.has(section.key) && "max-md:hidden",
+              )}
             >
               {renderSection(section)}
             </section>
