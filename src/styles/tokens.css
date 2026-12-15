@@ -40,6 +40,7 @@
   --color-muted: #5f635a; /* secondary text, labels */
   --color-subtle: #8f908a; /* placeholders, struck-through prices */
   --color-cream: #fdfbef; /* storefront page background (PDF 01, 10) */
+  --color-banner: #fcf6ea; /* background of the hero and combo artwork */
   --color-sand: #f6f3ec; /* admin background, table headers, input prefix, segmented filter */
   --color-border: #edece7; /* card and tile borders */
   --color-border-strong: #ddd9d6; /* input borders */
