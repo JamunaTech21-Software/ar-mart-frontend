@@ -1,33 +1,29 @@
 import type { Metadata } from "next";
-import { cacheLife } from "next/cache";
 import { notFound } from "next/navigation";
 import { en } from "@/i18n/en";
-import { api } from "@/lib/api";
-import type { FlashSaleItem, ProductSummary } from "@/lib/api/product-types";
+import { getHome } from "@/lib/data/home";
 import { getCategories } from "@/lib/data/shell";
 import { toCategoryTile } from "@/lib/category";
 import { CategoryTile } from "@/components/catalog/CategoryTile";
 import { ProductCard } from "@/components/catalog/ProductCard";
+import { productGrid } from "@/components/catalog/product-grid";
 import { UiKitPreview } from "./UiKitPreview";
 
 /** Dev-only visual check of the UI kit against PDF 22–33. Not served in production. */
 export const metadata: Metadata = { title: en.uiKit.title, robots: { index: false, follow: false } };
 
-/** Product cards from GET /home, for the preview only; the home page gets its own loader (AM-31). */
+/** Product cards from GET /home. */
 async function getPreviewProducts() {
-  "use cache";
-  cacheLife("minutes");
-  type Section = { key: string; products?: ProductSummary[]; flashSale?: { items: FlashSaleItem[] } };
-  const { data } = await api.get<{ sections: Section[] }>("/home").catch(() => ({ data: { sections: [] as Section[] } }));
-  const find = (key: string) => data.sections.find((s) => s.key === key);
+  const sections = (await getHome())?.sections ?? [];
+  const flash = sections.find((s) => s.key === "FLASH_SALE");
+  const best = sections.find((s) => s.key === "BEST_SELLERS");
+  const forYou = sections.find((s) => s.key === "JUST_FOR_YOU");
   return {
-    flashSale: find("FLASH_SALE")?.flashSale?.items ?? [],
-    bestSellers: find("BEST_SELLERS")?.products?.slice(0, 4) ?? [],
-    justForYou: find("JUST_FOR_YOU")?.products ?? [],
+    flashSale: flash?.flashSale.items ?? [],
+    bestSellers: best?.products.slice(0, 4) ?? [],
+    justForYou: forYou?.products ?? [],
   };
 }
-
-const productGrid = "grid grid-cols-2 gap-grid-gap-mobile md:grid-cols-3 md:gap-grid-gap lg:grid-cols-4";
 
 export default async function UiKitPage() {
   if (process.env.NODE_ENV === "production") notFound();

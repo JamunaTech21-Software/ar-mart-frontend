@@ -15,6 +15,9 @@ export const routes = {
   wishlist: "/account/wishlist",
   /** "Offer zone" is a link, not a category (AM-23 note). */
   offers: "/offers",
+  /** "View all" of the best sellers: every product, most popular first. */
+  popular: "/search?sort=popular",
+  combos: "/category/combo-offers",
   category: (slug: string) => `/category/${slug}`,
   product: (slug: string) => `/product/${slug}`,
   /** Home-page anchors: there is no separate categories / flash-sale page in the plan (§4.1). */

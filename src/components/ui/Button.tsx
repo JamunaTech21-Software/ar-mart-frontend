@@ -7,10 +7,10 @@ import { cn } from "@/lib/cn";
  * Variants: primary (green, buying), accent (orange, the one urgent action),
  * outline (secondary), text, danger. Disabled = "out of stock" look.
  * Sizes: md 44px (storefront), sm 34px (admin "Save" / "Export"),
- * pill 52px ("SHOP NOW"), card 40px / 36px on phones (product cards, PDF 27, 10).
+ * pill 52px ("SHOP NOW"), pillSm 44px ("Load more", PDF 01), hero 52px / 33px on phones, card 40px / 36px on phones (product cards, PDF 27, 10).
  */
 export type ButtonVariant = "primary" | "accent" | "outline" | "text" | "danger";
-export type ButtonSize = "md" | "sm" | "pill" | "card";
+export type ButtonSize = "md" | "sm" | "pill" | "pillSm" | "hero" | "card";
 
 type StyleProps = {
   variant?: ButtonVariant;
@@ -29,7 +29,9 @@ const sizes: Record<ButtonSize, string> = {
   md: "h-control rounded-lg px-5 text-16",
   sm: "h-[34px] rounded-sm px-3.5 text-14",
   pill: "h-[52px] rounded-pill px-7 text-20",
-  // The ::before keeps a 44px touch target on phones.
+  pillSm: "h-control rounded-pill px-5 text-15",
+  // hero and card: the ::before keeps a 44px touch target on phones.
+  hero: "relative h-[33px] rounded-pill px-3.5 text-13 before:absolute before:inset-x-0 before:-inset-y-1.5 md:h-[52px] md:px-7 md:text-16 md:before:hidden",
   card: "relative h-9 rounded-md px-2.5 text-13 before:absolute before:inset-x-0 before:-inset-y-1 md:h-10 md:rounded-lg md:text-14 md:before:hidden",
 };
 
