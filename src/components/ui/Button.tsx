@@ -7,10 +7,10 @@ import { cn } from "@/lib/cn";
  * Variants: primary (green, buying), accent (orange, the one urgent action),
  * outline (secondary), text, danger. Disabled = "out of stock" look.
  * Sizes: md 44px (storefront), sm 34px (admin "Save" / "Export"),
- * pill 52px ("SHOP NOW").
+ * pill 52px ("SHOP NOW"), card 40px / 36px on phones (product cards, PDF 27, 10).
  */
 export type ButtonVariant = "primary" | "accent" | "outline" | "text" | "danger";
-export type ButtonSize = "md" | "sm" | "pill";
+export type ButtonSize = "md" | "sm" | "pill" | "card";
 
 type StyleProps = {
   variant?: ButtonVariant;
@@ -29,6 +29,8 @@ const sizes: Record<ButtonSize, string> = {
   md: "h-control rounded-lg px-5 text-16",
   sm: "h-[34px] rounded-sm px-3.5 text-14",
   pill: "h-[52px] rounded-pill px-7 text-20",
+  // The ::before keeps a 44px touch target on phones.
+  card: "relative h-9 rounded-md px-2.5 text-13 before:absolute before:inset-x-0 before:-inset-y-1 md:h-10 md:rounded-lg md:text-14 md:before:hidden",
 };
 
 const variants: Record<ButtonVariant, string> = {
@@ -39,8 +41,9 @@ const variants: Record<ButtonVariant, string> = {
   danger: "bg-red text-white hover:brightness-95",
 };
 
-/** "Out of stock" style from PDF 22 (and PDF 27 uses an outline variant of it on cards). */
+/** "Out of stock" style from PDF 22; product cards use the outline version (PDF 27). */
 const disabledLook = "bg-primary-disabled text-white border-transparent hover:brightness-100";
+const disabledOutlineLook = "border-[1.5px] border-primary-disabled bg-white text-primary-disabled";
 
 export function buttonClasses({
   variant = "primary",
@@ -52,8 +55,8 @@ export function buttonClasses({
   return cn(
     base,
     sizes[size],
-    variants[variant],
-    disabled && disabledLook,
+    disabled && variant === "outline" ? disabledOutlineLook : variants[variant],
+    disabled && variant !== "outline" && disabledLook,
     fullWidth && "w-full",
     className,
   );
