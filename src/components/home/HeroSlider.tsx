@@ -43,7 +43,7 @@ export function HeroSlider({ children }: { children: ReactNode }) {
       role="group"
       aria-roledescription="carousel"
       aria-label={en.home.heroLabel}
-      className="relative h-[180px] min-w-0 overflow-hidden rounded-card border border-border bg-banner md:h-[403px]"
+      className="relative h-[180px] min-w-0 overflow-hidden rounded-card border border-border bg-cream md:h-[403px] md:bg-banner"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}

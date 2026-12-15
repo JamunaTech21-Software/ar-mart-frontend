@@ -48,7 +48,7 @@ export function CategoryTile({
         "group flex flex-col items-center text-center",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
         round
-          ? "w-[72px] shrink-0 gap-2 rounded-md"
+          ? "w-[68px] shrink-0 gap-2 rounded-md"
           : "h-[181px] rounded-card border border-border bg-white px-3 pt-[18px] transition-[border-color,box-shadow] hover:border-green-100 hover:shadow-card",
         className,
       )}
@@ -57,7 +57,8 @@ export function CategoryTile({
       <span
         className={cn(
           "line-clamp-2 text-ink group-hover:text-primary",
-          round ? "text-13 leading-tight font-medium" : "mt-3 text-16 leading-6 font-semibold",
+          // As wide as the 80px step between discs, so two-word names stay on one line.
+          round ? "-mx-1.5 w-20 text-12 leading-4 font-medium" : "mt-3 text-16 leading-6 font-semibold",
         )}
       >
         {name}
@@ -94,7 +95,7 @@ function Disc({ imageUrl, icon, size, priority }: { imageUrl: string | null; ico
       )}
       style={{ width: size, height: size }}
     >
-      <Icon size={size === 76 ? 26 : 22} strokeWidth={1.75} />
+      <Icon size={size === 76 ? 26 : 28} strokeWidth={1.75} />
     </span>
   );
 }
