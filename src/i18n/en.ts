@@ -18,6 +18,19 @@ export const en = {
     addToCart: "Add to cart",
     buyNow: "Buy now",
     outOfStock: "Out of stock",
+    /** Card title as in PDF 27: name and weight. */
+    cardTitle: (name: string, variant: string) => `${name} — ${variant}`,
+    addToCartNamed: (name: string) => `Add to cart: ${name}`,
+    buyNowNamed: (name: string) => `Buy now: ${name}`,
+    addToWishlist: (name: string) => `Add to wishlist: ${name}`,
+    price: "Price",
+    oldPrice: "Old price",
+    soldPercent: (percent: number) => `Sold ${percent}%`,
+    limitedStock: "Limited stock",
+  },
+  rating: {
+    label: (average: number, count?: number) =>
+      `Rated ${average} out of 5${count === undefined ? "" : ` (${count} ${count === 1 ? "review" : "reviews"})`}`,
   },
   badge: {
     newArrival: "New",

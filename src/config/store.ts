@@ -16,6 +16,7 @@ export const routes = {
   /** "Offer zone" is a link, not a category (AM-23 note). */
   offers: "/offers",
   category: (slug: string) => `/category/${slug}`,
+  product: (slug: string) => `/product/${slug}`,
   /** Home-page anchors: there is no separate categories / flash-sale page in the plan (§4.1). */
   categoriesSection: "/#categories",
   flashSale: "/#flash-sale",
