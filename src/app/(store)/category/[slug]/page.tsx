@@ -9,6 +9,7 @@ import type { Category } from "@/lib/api/shell-types";
 import { getCategory } from "@/lib/data/listing";
 import { getCategories } from "@/lib/data/shell";
 import { listingHref, NO_FILTERS, parseFilters } from "@/lib/listing";
+import { pageMetadata } from "@/lib/seo";
 
 /** Prerenders every category. Next.js needs at least one entry, also when the API is down at build time. */
 export async function generateStaticParams() {
@@ -20,19 +21,17 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params, searchParams }: PageProps<"/category/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const result = await getCategory(slug);
-  if (result.status !== "ok") return {};
+  if (result.status === "not-found") return { title: en.notFound.title };
+  if (result.status === "error") return {};
   const { nameEn, imageUrl } = result.category;
   const { page } = parseFilters(await searchParams);
-  const title = en.listing.meta.page(nameEn, page);
-  const description = en.listing.meta.category(nameEn);
-  // Filtered and sorted versions all point to the plain category page.
-  const url = listingHref(routes.category(slug), { ...NO_FILTERS, page });
-  return {
-    title,
-    description,
-    alternates: { canonical: url },
-    openGraph: { title, description, url, siteName: en.site.name, images: imageUrl ? [imageUrl] : undefined },
-  };
+  return pageMetadata({
+    title: en.listing.meta.page(nameEn, page),
+    description: en.listing.meta.category(nameEn),
+    // Filtered and sorted versions all point to the plain category page.
+    path: listingHref(routes.category(slug), { ...NO_FILTERS, page }),
+    image: imageUrl,
+  });
 }
 
 /** The placeholder shows at once when a category link is clicked; direct visits get the prerendered page. */

@@ -6,7 +6,7 @@ import { en } from "@/i18n/en";
 
 /**
  * Quantity stepper — PDF page 26.
- * md: 114×40 (product detail), sm: 98×32 (cart rows, mini cart).
+ * lg: 114×52 (product detail, PDF 03), md: 114×40, sm: 98×32 (cart rows, mini cart).
  * White, 1px border-strong, 10px radius; green − / + and the number in the middle.
  */
 type QuantityStepperProps = {
@@ -14,7 +14,7 @@ type QuantityStepperProps = {
   onChange: (value: number) => void;
   min?: number;
   max?: number;
-  size?: "md" | "sm";
+  size?: "lg" | "md" | "sm";
   disabled?: boolean;
   className?: string;
 };
@@ -43,8 +43,10 @@ export function QuantityStepper({
       role="group"
       aria-label={en.quantity.label}
       className={cn(
-        "inline-flex items-center justify-between rounded-md border border-border-strong bg-white",
-        sm ? "h-stepper-sm w-[98px] rounded-sm" : "h-stepper w-[114px]",
+        "inline-flex shrink-0 items-center justify-between border border-border-strong bg-white",
+        size === "lg" && "h-[52px] w-[114px] rounded-lg",
+        size === "md" && "h-stepper w-[114px] rounded-md",
+        sm && "h-stepper-sm w-[98px] rounded-sm",
         className,
       )}
     >

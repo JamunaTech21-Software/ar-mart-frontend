@@ -1,12 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Heart, ShoppingCart } from "lucide-react";
-import { Button, ProductBadge, RatingStars, type ProductBadgeKind } from "@/components/ui";
+import { Button, ProductBadge, RatingStars } from "@/components/ui";
 import { routes } from "@/config/store";
 import { en } from "@/i18n/en";
 import type { FlashSaleItem, ProductSummary } from "@/lib/api/product-types";
 import { cn } from "@/lib/cn";
 import { formatTaka } from "@/lib/format";
+import { photoBadges } from "./product-badges";
 
 /**
  * ProductCard — PDF 27; the one product tile for every grid (PDF 01, 02, 03, 10).
@@ -31,19 +32,6 @@ type ProductCardProps = {
 };
 
 const GRID_IMAGE_SIZES = "(min-width: 1280px) 283px, (min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw";
-
-/** The card shows at most two badges: the discount first, then the product's flags in this order. */
-function cardBadges(product: ProductSummary, discountPercent: number | null): ProductBadgeKind[] {
-  const { hotDeal, bestSeller, newArrival } = product.badges;
-  const kinds: Array<ProductBadgeKind | false> = [
-    Boolean(discountPercent) && "discount",
-    product.allowPreorder && "preOrder",
-    hotDeal && "hotDeal",
-    bestSeller && "bestSeller",
-    newArrival && "newArrival",
-  ];
-  return kinds.filter((kind) => kind !== false).slice(0, 2);
-}
 
 export function ProductCard({
   product,
@@ -79,7 +67,7 @@ export function ProductCard({
           />
         ) : null}
         <div className="absolute top-2.5 left-2.5 flex flex-col items-start gap-1.5">
-          {cardBadges(product, discountPercent).map((kind) => (
+          {photoBadges(product, discountPercent).map((kind) => (
             <ProductBadge key={kind} kind={kind} percent={discountPercent ?? undefined} />
           ))}
         </div>

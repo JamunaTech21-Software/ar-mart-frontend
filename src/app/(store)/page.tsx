@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { BestSellers } from "@/components/home/BestSellers";
 import { BrandBanner } from "@/components/home/BrandBanner";
@@ -10,10 +11,19 @@ import { SectionHeader } from "@/components/home/SectionHeader";
 import { Testimonials } from "@/components/home/Testimonials";
 import { TrustStrip } from "@/components/home/TrustStrip";
 import { Alert } from "@/components/ui";
+import { routes } from "@/config/store";
 import { en } from "@/i18n/en";
 import type { HomeSection } from "@/lib/api/home-types";
 import { cn } from "@/lib/cn";
 import { getHome } from "@/lib/data/home";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata: Metadata = pageMetadata({
+  title: en.home.title,
+  description: en.site.description,
+  path: routes.home,
+  absoluteTitle: true,
+});
 
 /** Space above each section, measured from PDF 01 and PDF 10 (phones); most sections use the default. */
 const SPACING: Partial<Record<HomeSection["key"], string>> = {
