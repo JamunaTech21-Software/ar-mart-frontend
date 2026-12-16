@@ -47,15 +47,3 @@ export async function getFirstReviews(slug: string): Promise<{ reviews: ProductR
     return null;
   }
 }
-
-/** Slugs of all published products, to prerender their pages; empty when the API is down. */
-export async function getProductSlugs(): Promise<string[]> {
-  const path = "/seo/sitemap";
-  try {
-    const { data } = await api.get<{ products: { slug: string }[] }>(path);
-    return data.products.map((p) => p.slug);
-  } catch (err) {
-    logFailure(path, err);
-    return [];
-  }
-}

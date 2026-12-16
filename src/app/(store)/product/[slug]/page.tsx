@@ -15,33 +15,34 @@ import { Alert } from "@/components/ui";
 import { routes } from "@/config/store";
 import { en } from "@/i18n/en";
 import type { ProductDetail } from "@/lib/api/product-types";
-import { getFirstReviews, getProduct, getProductSlugs } from "@/lib/data/product";
+import { getFirstReviews, getProduct } from "@/lib/data/product";
+import { getSitemapEntries } from "@/lib/data/seo";
 import { getStoreInfo } from "@/lib/data/shell";
 import { productJsonLd } from "@/lib/product";
+import { pageMetadata } from "@/lib/seo";
 
 type Props = PageProps<"/product/[slug]">;
 
 /** Prerenders every product. Next.js needs at least one entry, also when the API is down at build time. */
 export async function generateStaticParams() {
-  const slugs = await getProductSlugs();
-  return (slugs.length > 0 ? slugs : ["chili-powder"]).map((slug) => ({ slug }));
+  const { products } = await getSitemapEntries();
+  return products.length > 0 ? products.map(({ slug }) => ({ slug })) : [{ slug: "chili-powder" }];
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const result = await getProduct(slug);
-  if (result.status !== "ok") return {};
+  if (result.status === "not-found") return { title: en.notFound.title };
+  if (result.status === "error") return {};
   const { nameEn, shortDescriptionEn, images, seo } = result.product;
-  const title = seo.metaTitle ?? nameEn;
-  const description = seo.metaDescription ?? shortDescriptionEn ?? en.listing.meta.category(nameEn);
-  const url = routes.product(slug);
-  return {
-    // The admin's own title is used as it is, without the shop name added.
-    title: seo.metaTitle ? { absolute: seo.metaTitle } : nameEn,
-    description,
-    alternates: { canonical: url },
-    openGraph: { title, description, url, siteName: en.site.name, images: images.slice(0, 1) },
-  };
+  return pageMetadata({
+    title: seo.metaTitle ?? nameEn,
+    description: seo.metaDescription ?? shortDescriptionEn ?? en.listing.meta.category(nameEn),
+    path: routes.product(slug),
+    image: images[0],
+    // The admin's own title already has the shop name in it.
+    absoluteTitle: seo.metaTitle !== null,
+  });
 }
 
 /** Product page (PDF 03). The placeholder shows at once when a product link is clicked. */
