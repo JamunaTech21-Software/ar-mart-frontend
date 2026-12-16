@@ -101,6 +101,31 @@ export const en = {
       page: (title: string, page: number) => (page > 1 ? `${title} – page ${page}` : title),
     },
   },
+  /** Product page (PDF 03). */
+  productPage: {
+    showPhoto: (n: number, total: number) => `Show photo ${n} of ${total}`,
+    reviewCount: (n: number) => `${n} ${n === 1 ? "review" : "reviews"}`,
+    noReviews: "No reviews yet",
+    /** "1,200+ sold": large numbers are rounded down to hundreds. */
+    sold: (n: number) =>
+      n >= 100 ? `${(Math.floor(n / 100) * 100).toLocaleString("en-IN")}+ sold` : `${n} sold`,
+    save: (percent: number) => `Save ${percent}%`,
+    selectWeight: "Select weight",
+    orderOnWhatsapp: "Order on WhatsApp",
+    whatsappMessage: (product: string, quantity: number, sku: string) =>
+      `Hello AR Mart, I would like to order:\n${product} × ${quantity}\nSKU: ${sku}`,
+    sku: (sku: string) => `SKU: ${sku}`,
+    category: (names: string) => `Category: ${names}`,
+    stock: "Stock:",
+    inStock: "In stock",
+    tabsLabel: "Product information",
+    description: "Description",
+    usage: "Usage & storage",
+    reviews: (n: number) => `Reviews (${n})`,
+    starsShare: (stars: number, percent: number) => `${stars} stars: ${percent}%`,
+    writeReview: "Write a review",
+    related: "Related products",
+  },
   notFound: {
     title: "Page not found",
     text: "This page does not exist or has been moved.",

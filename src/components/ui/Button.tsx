@@ -5,12 +5,12 @@ import { cn } from "@/lib/cn";
 /**
  * Buttons — PDF page 22.
  * Variants: primary (green, buying), accent (orange, the one urgent action),
- * outline (secondary), text, danger. Disabled = "out of stock" look.
- * Sizes: md 44px (storefront), sm 34px (admin "Save" / "Export"),
+ * outline (secondary), text, danger, whatsapp (PDF 03). Disabled = "out of stock" look.
+ * Sizes: lg 52px (product page, PDF 03), md 44px (storefront), sm 34px (admin "Save" / "Export"),
  * pill 52px ("SHOP NOW"), pillSm 44px ("Load more", PDF 01), hero 52px / 33px on phones, card 40px / 36px on phones (product cards, PDF 27, 10).
  */
-export type ButtonVariant = "primary" | "accent" | "outline" | "text" | "danger";
-export type ButtonSize = "md" | "sm" | "pill" | "pillSm" | "hero" | "card";
+export type ButtonVariant = "primary" | "accent" | "outline" | "text" | "danger" | "whatsapp";
+export type ButtonSize = "lg" | "md" | "sm" | "pill" | "pillSm" | "hero" | "card";
 
 type StyleProps = {
   variant?: ButtonVariant;
@@ -26,6 +26,7 @@ const base =
   "disabled:cursor-not-allowed aria-disabled:cursor-not-allowed aria-disabled:pointer-events-none";
 
 const sizes: Record<ButtonSize, string> = {
+  lg: "h-[52px] rounded-lg px-3 text-18",
   md: "h-control rounded-lg px-5 text-16",
   sm: "h-[34px] rounded-sm px-3.5 text-14",
   pill: "h-[52px] rounded-pill px-7 text-20",
@@ -41,6 +42,7 @@ const variants: Record<ButtonVariant, string> = {
   outline: "border-[1.5px] border-primary bg-white text-primary hover:bg-green-50",
   text: "bg-transparent text-ink hover:text-primary",
   danger: "bg-red text-white hover:brightness-95",
+  whatsapp: "border-[1.5px] border-whatsapp bg-white text-whatsapp hover:bg-green-50",
 };
 
 /** "Out of stock" style from PDF 22; product cards use the outline version (PDF 27). */

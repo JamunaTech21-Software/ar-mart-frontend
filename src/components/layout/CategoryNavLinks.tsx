@@ -2,18 +2,24 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { routes } from "@/config/store";
 import { cn } from "@/lib/cn";
+import { useActiveCategory } from "./ActiveCategory";
 
 export type NavItem = { label: string; href: string };
 
 /** Links in the desktop nav row; the current one is green with a 3px underline (PDF 29). */
 export function CategoryNavLinks({ items }: { items: readonly NavItem[] }) {
   const pathname = usePathname();
+  const category = useActiveCategory();
 
   return (
     <ul className="flex h-full min-w-0 items-stretch overflow-hidden">
       {items.map((item) => {
-        const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+        const active =
+          item.href === "/"
+            ? pathname === "/"
+            : pathname.startsWith(item.href) || (category !== null && item.href === routes.category(category));
         return (
           <li key={item.href} className="flex">
             <Link

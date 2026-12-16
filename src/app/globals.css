@@ -31,3 +31,35 @@
     font-family: var(--font-display);
   }
 }
+
+/* Product texts written in the admin panel, sent by the API as HTML (PDF 03). */
+@layer components {
+  .rich-text {
+    font-size: var(--text-15);
+    line-height: 26px;
+    overflow-wrap: break-word;
+  }
+  .rich-text :is(h2, h3, h4) {
+    font-size: var(--text-18);
+    line-height: 24px;
+    font-weight: 700;
+  }
+  .rich-text > * + * {
+    margin-top: 10px;
+  }
+  .rich-text ul,
+  .rich-text ol {
+    padding-left: 20px;
+    list-style: disc;
+  }
+  .rich-text ol {
+    list-style: decimal;
+  }
+  .rich-text li + li {
+    margin-top: 4px;
+  }
+  .rich-text a {
+    color: var(--color-primary);
+    text-decoration: underline;
+  }
+}
