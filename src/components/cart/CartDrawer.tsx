@@ -3,17 +3,17 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Trash2, X } from "lucide-react";
-import { Alert, Button, ButtonLink, IconButton, QuantityStepper } from "@/components/ui";
+import { ButtonLink, IconButton, QuantityStepper } from "@/components/ui";
 import { routes } from "@/config/store";
 import { en } from "@/i18n/en";
-import { userMessage } from "@/lib/api";
-import type { Cart, CartLine } from "@/lib/api/cart-types";
-import { closeCart, loadCart, setLineQuantity, useCart } from "@/lib/cart";
+import type { CartLine, CartSummary } from "@/lib/api/cart-types";
+import { closeCart, useCart } from "@/lib/cart";
 import { cn } from "@/lib/cn";
 import { formatTaka } from "@/lib/format";
 import { FreeDeliveryBar } from "./FreeDeliveryBar";
+import { CartAlerts, CartEmpty, CartPending, CheckoutButton, lineState, MinimumOrder, useCartChange } from "./shared";
 
 const t = en.cart;
 
@@ -29,10 +29,10 @@ export function CartDrawer() {
 }
 
 function Drawer() {
-  const { cart, failed, wanted, reduced } = useCart();
+  const { cart, wanted } = useCart();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { error, changeLine } = useCartChange(titleRef);
 
   useEffect(() => {
     dialogRef.current?.showModal();
@@ -41,19 +41,6 @@ function Drawer() {
       document.body.style.overflow = "";
     };
   }, []);
-
-  async function change(line: CartLine, quantity: number) {
-    setError(null);
-    // The bin disappears with its line, so the focus needs another place.
-    if (quantity === 0) titleRef.current?.focus();
-    try {
-      await setLineQuantity(line.id, quantity);
-    } catch (err) {
-      setError(userMessage(err));
-    }
-  }
-
-  const lowered = cart?.items.filter((line) => reduced.has(line.id)) ?? [];
 
   return (
     <dialog
@@ -79,44 +66,17 @@ function Drawer() {
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-[18px] pb-5">
-          {error ? (
-            <Alert tone="error" className="mb-3">
-              {error}
-            </Alert>
-          ) : null}
-          {lowered.map((line) => (
-            <Alert key={line.id} tone="warning" className="mb-3">
-              {t.reduced(line.product.nameEn, line.quantity)}
-            </Alert>
-          ))}
+          <CartAlerts error={error} className="mb-3" />
           {!cart ? (
-            failed ? (
-              <div className="flex flex-col items-start gap-3">
-                <Alert tone="error" className="w-full">
-                  {t.loadFailed}
-                </Alert>
-                <Button variant="outline" onClick={() => void loadCart()}>
-                  {t.tryAgain}
-                </Button>
-              </div>
-            ) : (
-              <p role="status" className="text-15 text-muted">
-                {en.home.loading}
-              </p>
-            )
+            <CartPending />
           ) : cart.items.length === 0 ? (
-            <div className="flex flex-col items-center gap-4 py-10 text-center">
-              <p className="text-15 text-muted">{t.empty}</p>
-              <ButtonLink href={routes.popular} onClick={closeCart}>
-                {t.browse}
-              </ButtonLink>
-            </div>
+            <CartEmpty onBrowse={closeCart} />
           ) : (
             <>
               <FreeDeliveryBar freeDelivery={cart.summary.freeDelivery} />
               <ul className="mt-2">
                 {cart.items.map((line) => (
-                  <DrawerLine key={line.id} line={line} wanted={wanted.get(line.id)} onChange={change} />
+                  <DrawerLine key={line.id} line={line} wanted={wanted.get(line.id)} onChange={changeLine} />
                 ))}
               </ul>
             </>
@@ -140,18 +100,8 @@ function DrawerLine({
   onChange: (line: CartLine, quantity: number) => void;
 }) {
   const name = en.product.cardTitle(line.product.nameEn, line.variant.labelEn);
-  const blocked = line.issue === "OUT_OF_STOCK" || line.issue === "UNAVAILABLE";
+  const { blocked, note } = lineState(line);
   const removing = wanted === 0;
-  const note =
-    line.issue === "OUT_OF_STOCK"
-      ? en.product.outOfStock
-      : line.issue === "UNAVAILABLE"
-        ? t.unavailable
-        : line.isPreorder
-          ? en.badge.preOrder
-          : line.stockLeft !== null
-            ? t.onlyLeft(line.stockLeft)
-            : null;
 
   return (
     <li
@@ -208,7 +158,7 @@ function DrawerLine({
   );
 }
 
-function DrawerFooter({ summary, saving }: { summary: Cart["summary"]; saving: boolean }) {
+function DrawerFooter({ summary, saving }: { summary: CartSummary; saving: boolean }) {
   return (
     <div className="shrink-0 border-t border-border bg-cream px-5 pt-3.5 pb-[calc(16px+env(safe-area-inset-bottom))]">
       <p className="flex items-center justify-between">
@@ -221,20 +171,9 @@ function DrawerFooter({ summary, saving }: { summary: Cart["summary"]; saving: b
           {formatTaka(summary.subtotal)}
         </span>
       </p>
-      {summary.minimumOrder.met ? null : (
-        <p className="mt-1 text-14 text-rust">{t.minimumOrder(formatTaka(summary.minimumOrder.amount))}</p>
-      )}
+      <MinimumOrder summary={summary} className="mt-1 text-14 text-rust" />
       <div className="mt-2 flex flex-col gap-2.5">
-        {summary.canCheckout && !saving ? (
-          <ButtonLink href={routes.checkout} onClick={closeCart} fullWidth>
-            {t.checkout}
-          </ButtonLink>
-        ) : (
-          // While a change is saved the button only waits; it looks switched off when the order is not possible.
-          <Button fullWidth disabled={!summary.canCheckout} aria-disabled={saving}>
-            {t.checkout}
-          </Button>
-        )}
+        <CheckoutButton summary={summary} saving={saving} onLeave={closeCart} />
         <ButtonLink href={routes.cart} onClick={closeCart} variant="outline" fullWidth>
           {t.viewCart}
         </ButtonLink>

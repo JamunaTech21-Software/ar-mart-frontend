@@ -18,7 +18,6 @@ import { WishlistButton } from "./WishlistButton";
  * Phone (PDF 10): 10px padding, no rating, 13px name, 36px button, no "Buy now".
  *
  * The whole card links to the product through the name's stretched link; the buttons sit above it.
- * "Buy now" is wired up with the checkout (AM-63).
  */
 type ProductCardProps = {
   product: ProductSummary;
@@ -132,9 +131,14 @@ export function ProductCard({
               />
               {showBuyNow ? (
                 <span className="hidden shrink-0 md:@min-[240px]:flex">
-                  <Button size="card" variant="accent" aria-label={en.product.buyNowNamed(name)}>
-                    {en.product.buyNow}
-                  </Button>
+                  <AddToCartButton
+                    buyNow
+                    variantId={product.variant.id}
+                    productName={product.nameEn}
+                    size="card"
+                    variant="accent"
+                    aria-label={en.product.buyNowNamed(name)}
+                  />
                 </span>
               ) : null}
             </>

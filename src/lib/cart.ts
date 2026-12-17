@@ -3,12 +3,16 @@
 import { useSyncExternalStore } from "react";
 import { api, isApiError, type ApiResult } from "@/lib/api";
 import type { Cart } from "@/lib/api/cart-types";
+import type { CheckoutQuote, DeliveryZone } from "@/lib/api/checkout-types";
 import { clearNotice } from "@/lib/notice";
 
 /*
  * The visitor's cart (AM-61), for guests and customers alike: the API finds it by cookie. Every answer is
  * the whole cart with current prices, so nothing is calculated here. Signing in and out load a new page,
  * which loads the cart again.
+ *
+ * While the checkout knows the address, every answer is followed by a quote for it (AM-63), so the delivery
+ * charge and the total always belong to the cart on the screen.
  */
 
 type CartState = {
@@ -20,11 +24,27 @@ type CartState = {
   wanted: ReadonlyMap<number, number>;
   /** Lines whose quantity the API lowered to what is left. It says so once, so it is kept until seen. */
   reduced: ReadonlySet<number>;
+  /** A coupon that stopped working; also told only once. */
+  couponRemoved: Cart["couponRemoved"];
+  /** Delivery zone of the address in the checkout. */
+  zone: DeliveryZone | null;
+  /** Requests under way. */
+  pending: number;
 };
 
-const EMPTY: CartState = { cart: null, failed: false, drawerOpen: false, wanted: new Map(), reduced: new Set() };
+const EMPTY: CartState = {
+  cart: null,
+  failed: false,
+  drawerOpen: false,
+  wanted: new Map(),
+  reduced: new Set(),
+  couponRemoved: null,
+  zone: null,
+  pending: 0,
+};
 
 let state = EMPTY;
+let deliveryThana: number | null = null;
 let started = false;
 const listeners = new Set<() => void>();
 
@@ -36,34 +56,92 @@ function set(next: Partial<CartState>) {
 /** One request at a time, so an older answer never replaces a newer one. */
 let queue: Promise<unknown> = Promise.resolve();
 
-function send(request: () => Promise<ApiResult<Cart, unknown>>): Promise<void> {
-  const result = queue.then(async () => {
-    const { data } = await request().catch((err: unknown) => {
-      // The login has ended and the API has dropped its cookies: go on as a guest.
-      if (isApiError(err) && err.isUnauthorized) return request();
-      throw err;
-    });
-    const lowered = data.items.filter((line) => line.issue === "QUANTITY_REDUCED").map((line) => line.id);
-    set({
-      cart: data,
-      failed: false,
-      ...(lowered.length > 0 ? { reduced: new Set([...state.reduced, ...lowered]) } : {}),
-    });
+async function ask<T>(request: () => Promise<ApiResult<T, unknown>>): Promise<T> {
+  const { data } = await request().catch((err: unknown) => {
+    // The login has ended and the API has dropped its cookies: go on as a guest.
+    if (isApiError(err) && err.isUnauthorized) return request();
+    throw err;
   });
+  return data;
+}
+
+/** The newest cart, with the delivery charge when the address is known. */
+async function fetchCart(): Promise<{ cart: Cart; zone: DeliveryZone | null }> {
+  const thanaId = deliveryThana;
+  if (thanaId === null) return { cart: await ask(() => api.get<Cart>("/cart")), zone: null };
+  return ask(() => api.get<CheckoutQuote>("/checkout/quote", { query: { thanaId } }));
+}
+
+/** Keeps what the API says only once. */
+function keepNotices(cart: Cart) {
+  const lowered = cart.items.filter((line) => line.issue === "QUANTITY_REDUCED").map((line) => line.id);
+  if (lowered.length > 0) set({ reduced: new Set([...state.reduced, ...lowered]) });
+  if (cart.couponRemoved) set({ couponRemoved: cart.couponRemoved });
+  else if (cart.coupon) set({ couponRemoved: null });
+}
+
+/** Makes a change, or only loads the cart when there is none. */
+function send(change?: () => Promise<ApiResult<Cart, unknown>>): Promise<void> {
+  set({ pending: state.pending + 1 });
+  const result = queue
+    .then(async () => {
+      const changed = change && (await ask(change));
+      if (changed) keepNotices(changed);
+      if (changed && deliveryThana === null) return set({ cart: changed, zone: null, failed: false });
+      try {
+        const next = await fetchCart();
+        keepNotices(next.cart);
+        set({ ...next, failed: false });
+      } catch (err) {
+        if (!changed) throw err;
+        // The change is saved; only the delivery charge is missing.
+        set({ cart: changed, zone: null, failed: true });
+      }
+    })
+    .finally(() => set({ pending: state.pending - 1 }));
   queue = result.catch(() => undefined);
   return result;
 }
 
 export async function loadCart() {
   try {
-    await send(() => api.get<Cart>("/cart"));
+    await send();
   } catch {
     set({ failed: true });
   }
 }
 
+/** The thana of the address in the checkout; null when it is not known, or when leaving the checkout. */
+export function deliverTo(thanaId: number | null) {
+  if (thanaId === deliveryThana) return;
+  deliveryThana = thanaId;
+  set({ zone: null });
+  void loadCart();
+}
+
+/** The cart that came with a refused order; it already has the delivery charge. */
+export function showCart(cart: Cart) {
+  keepNotices(cart);
+  set({ cart });
+}
+
 export const addToCart = (variantId: number, quantity: number) =>
   send(() => api.post<Cart>("/cart/items", { variantId, quantity }));
+
+export const clearCart = () => send(() => api.delete<Cart>("/cart"));
+
+export const applyCoupon = (code: string) => send(() => api.post<Cart>("/cart/coupon", { code }));
+export const removeCoupon = () => send(() => api.delete<Cart>("/cart/coupon"));
+
+/** Newest prices and stock for a cart that is already on the screen. */
+export function refreshCart() {
+  if (state.cart) void loadCart();
+}
+
+/** The customer has seen which quantities were lowered, and that a coupon was taken off. */
+export function forgetNotices() {
+  if (state.reduced.size > 0 || state.couponRemoved) set({ reduced: new Set(), couponRemoved: null });
+}
 
 function setWanted(lineId: number, quantity: number | null) {
   const wanted = new Map(state.wanted);

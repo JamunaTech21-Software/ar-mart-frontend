@@ -34,4 +34,7 @@ export type Cart = {
   /** Number of lines, for the badges. */
   itemCount: number;
   summary: CartSummary;
+  coupon: { code: string; labelBn: string; labelEn: string; discount: number; freeDelivery: boolean } | null;
+  /** The coupon stopped working and was taken off. Sent only once. */
+  couponRemoved: { code: string; reason: string } | null;
 };

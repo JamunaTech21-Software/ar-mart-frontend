@@ -25,7 +25,6 @@ type ProductOverviewProps = {
 /**
  * Top of the product page (PDF 03): photos on the left, everything needed to order on the right.
  * The chosen size sets the price, the discount, the SKU and the stock.
- * "Buy now" is wired up with the checkout (AM-63).
  */
 export function ProductOverview({ product, whatsappUrl, deliveryHighlights }: ProductOverviewProps) {
   const [variantId, setVariantId] = useState(defaultVariant(product)?.id);
@@ -174,9 +173,15 @@ function OrderButtons({
             className={half}
             iconStart={<ShoppingCart size={18} strokeWidth={2} aria-hidden="true" />}
           />
-          <Button size="lg" variant="accent" className={half}>
-            {en.product.buyNow}
-          </Button>
+          <AddToCartButton
+            buyNow
+            variantId={variant.id}
+            quantity={quantity}
+            productName={product.nameEn}
+            size="lg"
+            variant="accent"
+            className={half}
+          />
         </>
       )}
       <WishlistButton

@@ -1,7 +1,9 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { Alert, Toast } from "@/components/ui";
+import { routes } from "@/config/store";
 import { en } from "@/i18n/en";
 import { openCart } from "@/lib/cart";
 import { clearNotice, useNotice } from "@/lib/notice";
@@ -11,6 +13,7 @@ const SHOW_MS = 6000;
 /** Shows the messages of lib/notice above the tab bar for a few seconds (alerts and dark toast of PDF 32). */
 export function NoticeBar() {
   const notice = useNotice();
+  const onCartPage = usePathname() === routes.cart;
 
   useEffect(() => {
     if (!notice) return;
@@ -28,13 +31,15 @@ export function NoticeBar() {
           className={box}
           message={notice.message}
           action={
-            <button
-              type="button"
-              onClick={openCart}
-              className="relative rounded-xs before:absolute before:-inset-x-2 before:-inset-y-3 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime"
-            >
-              {en.cart.viewCart}
-            </button>
+            onCartPage ? null : (
+              <button
+                type="button"
+                onClick={openCart}
+                className="relative rounded-xs before:absolute before:-inset-x-2 before:-inset-y-3 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime"
+              >
+                {en.cart.viewCart}
+              </button>
+            )
           }
         />
       ) : (

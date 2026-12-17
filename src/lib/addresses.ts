@@ -4,8 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { api, userMessage } from "@/lib/api";
 import type { Address } from "@/lib/api/address-types";
 
-/** The customer's saved addresses (AM-45). `addresses` is null until they have loaded. */
-export function useAddresses() {
+/** The customer's saved addresses (AM-45). `addresses` is null until they have loaded; guests have none to load. */
+export function useAddresses(enabled = true) {
   const [addresses, setAddresses] = useState<Address[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -20,10 +20,11 @@ export function useAddresses() {
   }, []);
 
   useEffect(() => {
+    if (!enabled) return;
     // The state changes only after the answer has arrived.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void reload();
-  }, [reload]);
+  }, [enabled, reload]);
 
   /** Marks the card at once; the cards keep their places until the next visit. */
   async function makeDefault(id: number) {
