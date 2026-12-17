@@ -8,6 +8,7 @@ import { CountBadge } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { en } from "@/i18n/en";
 import { routes } from "@/config/store";
+import { useCart } from "@/lib/cart";
 
 /**
  * Bottom tab bar for phones and tablets (PDF 10): Home, Categories, raised Cart,
@@ -15,7 +16,8 @@ import { routes } from "@/config/store";
  */
 const t = en.shell.tabs;
 
-export function MobileTabBar({ cartCount = 0 }: { cartCount?: number }) {
+export function MobileTabBar() {
+  const cartCount = useCart().cart?.itemCount ?? 0;
   const pathname = usePathname();
   const isActive = (href: string) =>
     href === routes.home ? pathname === "/" : pathname.startsWith(href.replace(/#.*$/, "")) && href !== routes.categoriesSection;

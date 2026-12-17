@@ -10,6 +10,14 @@ export function defaultVariant(product: ProductDetail): ProductVariant | undefin
   return product.variants.find((v) => v.id === product.defaultVariantId) ?? product.variants[0];
 }
 
+/** What one costs now, as in the cart: during a flash sale its price, with the normal price struck through. */
+export function currentPrice(variant: ProductVariant): Pick<ProductVariant, "price" | "compareAtPrice" | "discountPercent"> {
+  const { flashSale, price } = variant;
+  // A sale that is sold out no longer counts.
+  if (!flashSale || flashSale.soldPercent >= 100 || flashSale.salePrice >= price) return variant;
+  return { price: flashSale.salePrice, compareAtPrice: price, discountPercent: flashSale.discountPercent };
+}
+
 /** WhatsApp chat with the order already typed in. */
 export function whatsappOrderHref(
   whatsappUrl: string,
@@ -47,7 +55,7 @@ export function productJsonLd(product: ProductDetail) {
       name: v.labelEn,
       sku: v.sku,
       url,
-      price: v.price,
+      price: currentPrice(v).price,
       priceCurrency: "BDT",
       availability: availability(v),
       itemCondition: "https://schema.org/NewCondition",

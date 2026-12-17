@@ -22,7 +22,8 @@ export const en = {
     cardTitle: (name: string, variant: string) => `${name} — ${variant}`,
     addToCartNamed: (name: string) => `Add to cart: ${name}`,
     buyNowNamed: (name: string) => `Buy now: ${name}`,
-    addToWishlist: (name: string) => `Add to wishlist: ${name}`,
+    /** Heart button; screen readers add "pressed" or "not pressed". */
+    inWishlist: (name: string) => `In wishlist: ${name}`,
     price: "Price",
     oldPrice: "Old price",
     soldPercent: (percent: number) => `Sold ${percent}%`,
@@ -124,6 +125,17 @@ export const en = {
     reviews: (n: number) => `Reviews (${n})`,
     starsShare: (stars: number, percent: number) => `${stars} stars: ${percent}%`,
     writeReview: "Write a review",
+    review: {
+      rating: "Your rating",
+      stars: (n: number) => `${n} ${n === 1 ? "star" : "stars"}`,
+      chooseRating: "Choose 1 to 5 stars",
+      body: "Your review (optional)",
+      bodyPlaceholder: "What did you like? How did you use it?",
+      submit: "Send review",
+      cancel: "Cancel",
+      thanks: "Thanks! Your review will appear after approval.",
+      already: "You have already reviewed this product.",
+    },
     related: "Related products",
   },
   /** My account (PDF 09). */
@@ -170,6 +182,11 @@ export const en = {
         addressLine: "Enter the house, road and area",
         places: "The list of places could not be loaded.",
       },
+    },
+    wishlist: {
+      title: "Wishlist",
+      empty: "Your wishlist is empty. Click the heart on a product to save it here.",
+      browse: "Browse products",
     },
     profile: {
       phoneHint: "Your mobile number cannot be changed here.",
@@ -292,6 +309,22 @@ export const en = {
   },
   cart: {
     viewCart: "View cart",
+    added: (name: string) => `${name} added to cart`,
+    title: (n: number) => `My cart (${n})`,
+    close: "Close cart",
+    moreForFreeDelivery: "more for free delivery!",
+    freeDeliveryReached: "You get free delivery!",
+    subtotal: "Subtotal",
+    checkout: "Checkout",
+    minimumOrder: (amount: string) => `Minimum order ${amount}`,
+    remove: (name: string) => `Remove from cart: ${name}`,
+    onlyLeft: (n: number) => `Only ${n} left`,
+    unavailable: "No longer available",
+    reduced: (name: string, n: number) => `${name}: only ${n} left, so we lowered the quantity.`,
+    empty: "Your cart is empty.",
+    browse: "Browse products",
+    loadFailed: "Your cart could not be loaded.",
+    tryAgain: "Try again",
   },
   /** Store layout shell: header, footer, mobile tab bar (PDF 29, 30, 10). */
   shell: {

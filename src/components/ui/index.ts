@@ -1,4 +1,4 @@
-export { Button, ButtonLink, buttonClasses, type ButtonVariant, type ButtonSize } from "./Button";
+export { Button, ButtonLink, buttonClasses, type ButtonVariant, type ButtonSize, type ButtonProps } from "./Button";
 export { IconButton, CountBadge } from "./IconButton";
 export { ProductBadge, StatusPill, Chip, type ProductBadgeKind, type OrderStatus } from "./Badge";
 export { Field, TextInput, PhoneInput, Select, Textarea, Checkbox, Toggle } from "./FormField";

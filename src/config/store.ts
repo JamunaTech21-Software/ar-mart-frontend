@@ -9,6 +9,7 @@ export const routes = {
   home: "/",
   search: "/search",
   cart: "/cart",
+  checkout: "/checkout",
   trackOrder: "/track-order",
   account: "/account",
   login: "/account/login",

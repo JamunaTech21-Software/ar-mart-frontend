@@ -1,15 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { Heart, Leaf, MessageCircle, ShoppingCart } from "lucide-react";
+import { Leaf, MessageCircle, ShoppingCart } from "lucide-react";
+import { AddToCartButton } from "@/components/cart/AddToCartButton";
 import { photoBadges } from "@/components/catalog/product-badges";
+import { WishlistButton } from "@/components/catalog/WishlistButton";
 import { Button, buttonClasses, Chip, InfoIcon, ProductBadge, QuantityStepper, RatingStars } from "@/components/ui";
 import { en } from "@/i18n/en";
 import type { ProductDetail, ProductVariant } from "@/lib/api/product-types";
 import type { DeliveryHighlight } from "@/lib/api/shell-types";
 import { cn } from "@/lib/cn";
 import { formatTaka } from "@/lib/format";
-import { defaultVariant, whatsappOrderHref } from "@/lib/product";
+import { currentPrice, defaultVariant, whatsappOrderHref } from "@/lib/product";
 import { ProductGallery } from "./ProductGallery";
 
 const t = en.productPage;
@@ -23,12 +25,13 @@ type ProductOverviewProps = {
 /**
  * Top of the product page (PDF 03): photos on the left, everything needed to order on the right.
  * The chosen size sets the price, the discount, the SKU and the stock.
- * The heart is wired up in Phase 2, "Add to cart" and "Buy now" in Phase 3.
+ * "Buy now" is wired up with the checkout (AM-63).
  */
 export function ProductOverview({ product, whatsappUrl, deliveryHighlights }: ProductOverviewProps) {
   const [variantId, setVariantId] = useState(defaultVariant(product)?.id);
   const [quantity, setQuantity] = useState(1);
   const variant = product.variants.find((v) => v.id === variantId) ?? defaultVariant(product);
+  const discountPercent = variant ? currentPrice(variant).discountPercent : null;
   const { average, count } = product.rating;
   const facts = [
     count > 0 ? `${average} · ${t.reviewCount(count)}` : t.noReviews,
@@ -40,8 +43,8 @@ export function ProductOverview({ product, whatsappUrl, deliveryHighlights }: Pr
       <ProductGallery
         images={product.images}
         name={product.nameEn}
-        badges={photoBadges(product, variant?.discountPercent ?? null).map((kind) => (
-          <ProductBadge key={kind} kind={kind} percent={variant?.discountPercent ?? undefined} />
+        badges={photoBadges(product, discountPercent).map((kind) => (
+          <ProductBadge key={kind} kind={kind} percent={discountPercent ?? undefined} />
         ))}
       />
 
@@ -85,7 +88,7 @@ export function ProductOverview({ product, whatsappUrl, deliveryHighlights }: Pr
                   // 44px touch target around the 34px chip.
                   className="relative before:absolute before:inset-x-0 before:-inset-y-[5px]"
                 >
-                  {v.labelEn} · {formatTaka(v.price)}
+                  {v.labelEn} · {formatTaka(currentPrice(v).price)}
                 </Chip>
               ))}
             </div>
@@ -118,7 +121,7 @@ export function ProductOverview({ product, whatsappUrl, deliveryHighlights }: Pr
 }
 
 function PriceLine({ variant }: { variant: ProductVariant }) {
-  const { price, compareAtPrice, discountPercent } = variant;
+  const { price, compareAtPrice, discountPercent } = currentPrice(variant);
   return (
     <p className="mt-2 flex flex-wrap items-center gap-x-2.5 font-display md:mt-[13px]">
       <span className="sr-only">{en.product.price}</span>
@@ -163,21 +166,26 @@ function OrderButtons({
         </Button>
       ) : (
         <>
-          <Button size="lg" className={half} iconStart={<ShoppingCart size={18} strokeWidth={2} aria-hidden="true" />}>
-            {en.product.addToCart}
-          </Button>
+          <AddToCartButton
+            variantId={variant.id}
+            quantity={quantity}
+            productName={product.nameEn}
+            size="lg"
+            className={half}
+            iconStart={<ShoppingCart size={18} strokeWidth={2} aria-hidden="true" />}
+          />
           <Button size="lg" variant="accent" className={half}>
             {en.product.buyNow}
           </Button>
         </>
       )}
-      <button
-        type="button"
-        aria-label={en.product.addToWishlist(product.nameEn)}
-        className="inline-flex size-[52px] shrink-0 items-center justify-center rounded-lg border border-border bg-white text-ink hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-      >
-        <Heart size={16} strokeWidth={2} aria-hidden="true" />
-      </button>
+      <WishlistButton
+        productId={product.id}
+        name={product.nameEn}
+        iconSize={16}
+        idleClass="text-ink"
+        className="inline-flex size-[52px] shrink-0 items-center justify-center rounded-lg border border-border bg-white hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      />
     </div>
   );
 }

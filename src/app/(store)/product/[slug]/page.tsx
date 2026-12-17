@@ -92,7 +92,7 @@ async function Product({ params }: Pick<Props, "params">) {
             content: <ProductReviews slug={slug} initial={reviews} />,
           },
         ]}
-        aside={<RatingSummary rating={product.rating} />}
+        aside={<RatingSummary slug={slug} rating={product.rating} />}
       />
       <RelatedProducts product={product} />
     </PageFrame>

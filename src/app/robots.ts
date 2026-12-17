@@ -8,7 +8,7 @@ import { env } from "@/lib/env";
  */
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: { userAgent: "*", allow: "/", disallow: ["/admin", routes.account, routes.cart, "/checkout", "/order/"] },
+    rules: { userAgent: "*", allow: "/", disallow: ["/admin", routes.account, routes.cart, routes.checkout, "/order/"] },
     sitemap: `${env.siteUrl}/sitemap.xml`,
   };
 }

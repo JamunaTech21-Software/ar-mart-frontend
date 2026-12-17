@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Heart, ShoppingCart } from "lucide-react";
+import { ShoppingCart } from "lucide-react";
+import { AddToCartButton } from "@/components/cart/AddToCartButton";
 import { Button, ProductBadge, RatingStars } from "@/components/ui";
 import { routes } from "@/config/store";
 import { en } from "@/i18n/en";
@@ -8,6 +9,7 @@ import type { FlashSaleItem, ProductSummary } from "@/lib/api/product-types";
 import { cn } from "@/lib/cn";
 import { formatTaka } from "@/lib/format";
 import { photoBadges } from "./product-badges";
+import { WishlistButton } from "./WishlistButton";
 
 /**
  * ProductCard — PDF 27; the one product tile for every grid (PDF 01, 02, 03, 10).
@@ -16,7 +18,7 @@ import { photoBadges } from "./product-badges";
  * Phone (PDF 10): 10px padding, no rating, 13px name, 36px button, no "Buy now".
  *
  * The whole card links to the product through the name's stretched link; the buttons sit above it.
- * The heart is wired up in Phase 2 and the cart buttons in Phase 3.
+ * "Buy now" is wired up with the checkout (AM-63).
  */
 type ProductCardProps = {
   product: ProductSummary;
@@ -73,18 +75,18 @@ export function ProductCard({
         </div>
       </div>
 
-      <button
-        type="button"
-        aria-label={en.product.addToWishlist(name)}
+      <WishlistButton
+        productId={product.id}
+        name={name}
+        iconSize={14}
+        idleClass="text-muted hover:text-primary"
         className={cn(
-          "absolute top-2.5 right-2.5 z-10 inline-flex size-8 items-center justify-center rounded-pill bg-white text-muted shadow-subtle",
+          "absolute top-2.5 right-2.5 z-10 inline-flex size-8 items-center justify-center rounded-pill bg-white shadow-subtle",
           // 44px touch target around the 32px circle.
-          "before:absolute before:-inset-1.5 hover:text-primary",
+          "before:absolute before:-inset-1.5",
           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
         )}
-      >
-        <Heart size={14} strokeWidth={2} aria-hidden="true" />
-      </button>
+      />
 
       <div className="flex flex-1 flex-col p-2.5 md:px-3.5 md:py-4">
         <RatingStars average={product.rating.average} count={product.rating.count} className="mb-2 max-md:hidden" />
@@ -120,14 +122,14 @@ export function ProductCard({
             </Button>
           ) : (
             <>
-              <Button
+              <AddToCartButton
+                variantId={product.variant.id}
+                productName={product.nameEn}
                 size="card"
                 className="min-w-0 flex-1"
                 iconStart={<ShoppingCart size={16} strokeWidth={2} aria-hidden="true" />}
                 aria-label={en.product.addToCartNamed(name)}
-              >
-                {en.product.addToCart}
-              </Button>
+              />
               {showBuyNow ? (
                 <span className="hidden shrink-0 md:@min-[240px]:flex">
                   <Button size="card" variant="accent" aria-label={en.product.buyNowNamed(name)}>
