@@ -69,3 +69,10 @@
     text-decoration: underline;
   }
 }
+
+/* The open invoice is printed without the page behind it (components/order/InvoiceView). */
+@media print {
+  body:has(> .invoice-view[open]) > :not(.invoice-view) {
+    display: none;
+  }
+}

@@ -43,4 +43,4 @@ export function useAddresses(enabled = true) {
 }
 
 /** "House 12, Road 5, Dhanmondi, Dhaka" (PDF 09). */
-export const addressText = (a: Address) => [a.addressLine, a.thana.nameEn, a.district.nameEn].join(", ");
+export const addressText = (a: Pick<Address, "addressLine" | "thana" | "district">) => [a.addressLine, a.thana.nameEn, a.district.nameEn].join(", ");

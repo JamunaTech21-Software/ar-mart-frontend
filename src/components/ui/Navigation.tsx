@@ -10,7 +10,7 @@ import { en } from "@/i18n/en";
 // -------------------------------------------------------------- checkout steps
 
 type CheckoutStepsProps = {
-  /** 0-based index of the current step. Earlier steps show a tick. */
+  /** 0-based index of the current step. Earlier steps show a tick; `steps.length` means that all are done. */
   current: number;
   steps?: readonly string[];
   className?: string;
@@ -23,6 +23,7 @@ export function CheckoutSteps({ current, steps = en.checkout.steps, className }:
         {steps.map((label, i) => {
           const done = i < current;
           const active = i === current;
+          const named = active || (current >= steps.length && i === steps.length - 1);
           return (
             <li key={label} className={cn("flex min-w-0 items-center gap-3 md:gap-4", i < steps.length - 1 ? "flex-1" : "shrink-0", active && "max-md:min-w-max")}>
               <span className="flex min-w-0 items-center gap-2.5" aria-current={active ? "step" : undefined}>
@@ -39,8 +40,8 @@ export function CheckoutSteps({ current, steps = en.checkout.steps, className }:
                 <span
                   className={cn(
                     "truncate text-14 font-semibold md:text-16",
-                    // On phones only the current step's label is shown, so the bar never overflows.
-                    !active && "max-md:sr-only",
+                    // On phones only the current (or last) step's label is shown, so the bar never overflows.
+                    !named && "max-md:sr-only",
                     done || active ? "text-ink" : "text-muted",
                   )}
                 >
@@ -139,7 +140,7 @@ type SegmentedControlProps = {
   className?: string;
 };
 
-/** Sand track with a raised white "thumb" (admin order filters, PDF 33). */
+/** Sand track with a raised white "thumb" (order filters, PDF 33, 09). On phones the segments share the width. */
 export function SegmentedControl({ segments, value, onValueChange, label, className }: SegmentedControlProps) {
   return (
     <div
@@ -157,7 +158,7 @@ export function SegmentedControl({ segments, value, onValueChange, label, classN
             aria-checked={selected}
             onClick={() => onValueChange(s.id)}
             className={cn(
-              "inline-flex h-full items-center rounded-sm px-4 text-15 whitespace-nowrap transition-colors",
+              "inline-flex h-full items-center justify-center rounded-sm px-4 text-15 whitespace-nowrap transition-colors max-md:flex-auto max-md:px-2 max-md:text-14",
               "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary",
               selected ? "bg-white font-semibold text-ink shadow-segment" : "font-medium text-muted hover:text-ink",
             )}
