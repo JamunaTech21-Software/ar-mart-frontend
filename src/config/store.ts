@@ -14,12 +14,15 @@ export const routes = {
   terms: "/terms",
   returns: "/returns",
   trackOrder: "/track-order",
+  /** Fills in the order number; the phone number never goes into the address (AM-73). */
+  trackOrderNo: (orderNo: string) => `/track-order?order=${encodeURIComponent(orderNo)}`,
   account: "/account",
   login: "/account/login",
   forgotPassword: "/account/forgot-password",
   /** The address the API puts in the reset email (AM-42). */
   resetPassword: "/account/reset-password",
   orders: "/account/orders",
+  order: (orderNo: string) => `/account/orders/${encodeURIComponent(orderNo)}`,
   addresses: "/account/addresses",
   newAddress: "/account/addresses?new=1",
   editAddress: (id: number) => `/account/addresses?edit=${id}`,

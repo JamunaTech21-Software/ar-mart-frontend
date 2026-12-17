@@ -57,7 +57,8 @@ const statusStyles: Record<OrderStatus, { pill: string; dot: string }> = {
   returned: { pill: "bg-status-returned-bg text-status-returned-text", dot: "bg-status-returned-dot" },
 };
 
-export function StatusPill({ status, className }: { status: OrderStatus; className?: string }) {
+/** `label` replaces the name of the status, e.g. "On the way" (PDF 07). */
+export function StatusPill({ status, label, className }: { status: OrderStatus; label?: string; className?: string }) {
   const s = statusStyles[status];
   return (
     <span
@@ -68,7 +69,7 @@ export function StatusPill({ status, className }: { status: OrderStatus; classNa
       )}
     >
       <span aria-hidden="true" className={cn("size-1.5 rounded-pill", s.dot)} />
-      {en.orderStatus[status]}
+      {label ?? en.orderStatus[status]}
     </span>
   );
 }

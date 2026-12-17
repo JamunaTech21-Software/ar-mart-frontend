@@ -10,6 +10,47 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Dhaka",
 });
 
+const dayFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+
+/** A plain date such as "2026-12-11" → "11 December". */
+export function formatDay(day: string): string {
+  return dayFormat.format(new Date(`${day}T00:00:00Z`));
+}
+
+const longDateFormat = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "Asia/Dhaka",
+});
+
+/** Date in Bangladesh time with the whole month, e.g. "10 December 2026". */
+export function formatLongDate(iso: string): string {
+  return longDateFormat.format(new Date(iso));
+}
+
+/** Day of an order: "10 December", with the year when it is not this year. */
+export function formatOrderDay(iso: string): string {
+  const [date, today] = [formatLongDate(iso), formatLongDate(new Date().toISOString())];
+  const year = today.slice(-5);
+  return date.endsWith(year) ? date.slice(0, -5) : date;
+}
+
+const momentFormat = new Intl.DateTimeFormat("en-US", {
+  day: "numeric",
+  month: "long",
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+  timeZone: "Asia/Dhaka",
+});
+
+/** Day and time in Bangladesh, e.g. "10 December, 11:05 AM". */
+export function formatMoment(iso: string): string {
+  const p = Object.fromEntries(momentFormat.formatToParts(new Date(iso)).map(({ type, value }) => [type, value]));
+  return `${p.day} ${p.month}, ${p.hour}:${p.minute} ${p.dayPeriod}`;
+}
+
 /** Date in Bangladesh time, e.g. "13 Dec 2026". */
 export function formatDate(iso: string): string {
   return dateFormat.format(new Date(iso));

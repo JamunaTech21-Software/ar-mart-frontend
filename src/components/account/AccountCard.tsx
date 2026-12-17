@@ -20,12 +20,3 @@ export function AccountCard({ title, action, heading: Heading = "h2", children }
     </section>
   );
 }
-
-/** Account page whose story comes later. */
-export function ComingSoonCard({ title, text }: { title: string; text: string }) {
-  return (
-    <AccountCard title={title} heading="h1">
-      <p className="text-15 text-muted">{text}</p>
-    </AccountCard>
-  );
-}

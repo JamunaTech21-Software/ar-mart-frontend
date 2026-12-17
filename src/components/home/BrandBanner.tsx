@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { ButtonLink } from "@/components/ui";
+import { BannerCurves, ButtonLink } from "@/components/ui";
 import type { BrandBannerContent } from "@/lib/api/home-types";
 import { splitHeadline } from "@/lib/headline";
 
@@ -8,14 +8,7 @@ export function BrandBanner({ banner }: { banner: BrandBannerContent }) {
   const [line1, line2] = splitHeadline(banner.headlineEn);
   return (
     <div className="relative flex min-h-[257px] flex-col justify-center gap-6 overflow-hidden rounded-card border border-border bg-green-50 px-5 py-8 md:px-12 xl:flex-row xl:items-center xl:justify-between">
-      <span
-        aria-hidden="true"
-        className="absolute -bottom-[120px] -left-[47px] h-[239px] w-[347px] rounded-[50%] border-t-18 border-orange/60"
-      />
-      <span
-        aria-hidden="true"
-        className="absolute -top-[113px] -right-[75px] size-[415px] rounded-pill border-24 border-lime/50"
-      />
+      <BannerCurves />
       <div className="relative">
         <h2 className="text-24 font-bold text-green-800 md:text-36">
           {line1}

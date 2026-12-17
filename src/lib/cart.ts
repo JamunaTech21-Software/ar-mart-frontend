@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import { api, isApiError, type ApiResult } from "@/lib/api";
 import type { Cart } from "@/lib/api/cart-types";
 import type { CheckoutQuote, DeliveryZone } from "@/lib/api/checkout-types";
+import type { Reorder } from "@/lib/api/order-types";
 import { clearNotice } from "@/lib/notice";
 
 /*
@@ -26,6 +27,8 @@ type CartState = {
   reduced: ReadonlySet<number>;
   /** A coupon that stopped working; also told only once. */
   couponRemoved: Cart["couponRemoved"];
+  /** What "Order again" could not put into the cart; shown in the open drawer. */
+  missing: readonly string[];
   /** Delivery zone of the address in the checkout. */
   zone: DeliveryZone | null;
   /** Requests under way. */
@@ -39,6 +42,7 @@ const EMPTY: CartState = {
   wanted: new Map(),
   reduced: new Set(),
   couponRemoved: null,
+  missing: [],
   zone: null,
   pending: 0,
 };
@@ -137,6 +141,18 @@ export const useLine = (variantId: number) => findLine(useCart(), variantId);
 export const addToCart = (variantId: number, quantity: number) =>
   send(() => api.post<Cart>("/cart/items", { variantId, quantity }));
 
+/** "Order again": adds the products of an earlier order (AM-68). */
+export async function reorder(orderNo: string): Promise<Omit<Reorder, "cart">> {
+  const found: Omit<Reorder, "cart"> = { addedCount: 0, problems: [] };
+  await send(async () => {
+    const { data, ...rest } = await api.post<Reorder>(`/me/orders/${encodeURIComponent(orderNo)}/reorder`);
+    found.addedCount = data.addedCount;
+    found.problems = data.problems;
+    return { ...rest, data: data.cart };
+  });
+  return found;
+}
+
 export const clearCart = () => send(() => api.delete<Cart>("/cart"));
 
 export const applyCoupon = (code: string) => send(() => api.post<Cart>("/cart/coupon", { code }));
@@ -188,14 +204,14 @@ export function setLineQuantity(lineId: number, quantity: number): Promise<void>
   return save;
 }
 
-export function openCart() {
+export function openCart(missing: readonly string[] = []) {
   clearNotice();
-  set({ drawerOpen: true });
+  set({ drawerOpen: true, missing });
   void loadCart();
 }
 
 export function closeCart() {
-  if (state.drawerOpen) set({ drawerOpen: false, reduced: new Set() });
+  if (state.drawerOpen) set({ drawerOpen: false, reduced: new Set(), missing: [] });
 }
 
 function subscribe(listener: () => void) {

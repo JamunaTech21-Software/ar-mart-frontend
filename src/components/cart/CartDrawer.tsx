@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { Trash2, X } from "lucide-react";
-import { ButtonLink, IconButton, QuantityStepper } from "@/components/ui";
+import { Alert, ButtonLink, IconButton, QuantityStepper } from "@/components/ui";
 import { routes } from "@/config/store";
 import { en } from "@/i18n/en";
 import type { CartLine, CartSummary } from "@/lib/api/cart-types";
@@ -29,7 +29,7 @@ export function CartDrawer() {
 }
 
 function Drawer() {
-  const { cart, wanted } = useCart();
+  const { cart, wanted, missing } = useCart();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const { error, changeLine } = useCartChange(titleRef);
@@ -66,6 +66,13 @@ function Drawer() {
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-[18px] pb-5">
+          {missing.length > 0 ? (
+            <Alert tone="warning" className="mb-3">
+              {missing.map((text) => (
+                <p key={text}>{text}</p>
+              ))}
+            </Alert>
+          ) : null}
           <CartAlerts error={error} className="mb-3" />
           {!cart ? (
             <CartPending />

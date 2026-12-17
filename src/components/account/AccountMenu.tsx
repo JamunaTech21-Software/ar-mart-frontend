@@ -24,7 +24,7 @@ const item =
   "flex h-11 w-full items-center gap-2.5 rounded-md px-3.5 text-15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 /** Customer and account menu (PDF 09). */
-export function AccountMenu({ pathname }: { pathname: string }) {
+export function AccountMenu({ current }: { current: string | undefined }) {
   const { customer } = useSession();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -62,7 +62,7 @@ export function AccountMenu({ pathname }: { pathname: string }) {
       <nav aria-label={t.title} className="mt-2.5">
         <ul>
           {accountPages.map(({ href, label, Icon }) => {
-            const active = href === pathname;
+            const active = href === current;
             return (
               <li key={href}>
                 <Link

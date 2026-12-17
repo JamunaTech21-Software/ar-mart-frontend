@@ -9,6 +9,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: `${env.siteUrl}${routes.home}` },
     { url: `${env.siteUrl}${routes.offers}` },
+    { url: `${env.siteUrl}${routes.trackOrder}` },
     ...categories.map((c) => ({ url: `${env.siteUrl}${routes.category(c.slug)}`, lastModified: c.updatedAt })),
     ...products.map((p) => ({ url: `${env.siteUrl}${routes.product(p.slug)}`, lastModified: p.updatedAt })),
   ];

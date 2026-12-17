@@ -1,16 +1,14 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { Lock } from "lucide-react";
 import { CouponBox } from "@/components/cart/CouponBox";
 import { CartAlerts, lineState, MinimumOrder, Totals } from "@/components/cart/shared";
+import { ProductLine } from "@/components/order/ProductLine";
 import { Alert, Button, Checkbox } from "@/components/ui";
 import { routes } from "@/config/store";
 import { en } from "@/i18n/en";
 import type { Cart, CartLine } from "@/lib/api/cart-types";
-import { cn } from "@/lib/cn";
-import { formatTaka } from "@/lib/format";
 
 const t = en.checkout;
 
@@ -110,27 +108,15 @@ export function OrderBox(props: OrderBoxProps) {
 }
 
 function OrderLine({ line }: { line: CartLine }) {
-  const { blocked, note } = lineState(line);
   return (
-    <li className="flex items-center gap-3 border-b border-border py-3">
-      <div className="relative size-16 shrink-0 overflow-hidden rounded-md border border-border bg-sand">
-        {line.product.imageUrl ? (
-          <Image
-            src={line.product.imageUrl}
-            alt=""
-            fill
-            sizes="64px"
-            className={cn("object-cover", blocked && "opacity-65 grayscale-75")}
-          />
-        ) : null}
-      </div>
-      <div className="min-w-0 flex-1 wrap-break-word">
-        <p className={cn("text-15 font-semibold", blocked ? "text-muted" : "text-ink")}>{line.product.nameEn}</p>
-        <p className="text-14 text-muted">{t.variantTimes(line.variant.labelEn, line.quantity)}</p>
-        {note ? <p className={cn("text-13", blocked ? "text-error" : "text-rust")}>{note}</p> : null}
-      </div>
-      {blocked ? null : <p className="font-display text-15 font-semibold text-ink">{formatTaka(line.lineTotal)}</p>}
-    </li>
+    <ProductLine
+      name={line.product.nameEn}
+      variant={line.variant.labelEn}
+      quantity={line.quantity}
+      imageUrl={line.product.imageUrl}
+      total={line.lineTotal}
+      {...lineState(line)}
+    />
   );
 }
 

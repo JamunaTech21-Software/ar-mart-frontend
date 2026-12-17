@@ -36,6 +36,6 @@ export type CheckoutQuote = { zone: DeliveryZone; cart: Cart };
 /** POST /checkout (AM-57); only the parts used so far. */
 export type PlacedOrder = {
   order: { orderNo: string };
-  /** Opens the confirmation in this browser (Phase 4). */
+  /** Opens the confirmation in this browser. */
   confirmationToken: string;
 };

@@ -43,6 +43,8 @@ export type RequestOptions = {
   /** Next.js fetch cache controls for server components. */
   cache?: RequestCache;
   next?: { revalidate?: number | false; tags?: string[] };
+  /** "text": the answer is a page, such as the invoice, and not { success, data }. Errors stay JSON. */
+  as?: "text";
   /** Set false to skip the 401 refresh-and-retry. Default true. */
   retryOnUnauthorized?: boolean;
 };
@@ -135,6 +137,8 @@ async function send<T, M>(path: string, opts: RequestOptions): Promise<ApiResult
     }
     throw new ApiError(ClientErrorCode.NETWORK, "Network request failed", 0, err);
   }
+
+  if (opts.as === "text" && res.ok) return { data: (await res.text()) as T, meta: undefined };
 
   const parsed = await parseBody(res);
 

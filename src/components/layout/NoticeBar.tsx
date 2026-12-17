@@ -37,7 +37,7 @@ export function NoticeBar() {
             onCartPage ? null : (
               <button
                 type="button"
-                onClick={openCart}
+                onClick={() => openCart()}
                 className="relative rounded-xs before:absolute before:-inset-x-2 before:-inset-y-3 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime"
               >
                 {en.cart.viewCart}
