@@ -12,6 +12,9 @@ export const routes = {
   trackOrder: "/track-order",
   account: "/account",
   login: "/account/login",
+  forgotPassword: "/account/forgot-password",
+  /** The address the API puts in the reset email (AM-42). */
+  resetPassword: "/account/reset-password",
   wishlist: "/account/wishlist",
   /** "Offer zone" is a link, not a category (AM-23 note). */
   offers: "/offers",
@@ -24,6 +27,12 @@ export const routes = {
   categoriesSection: "/#categories",
   flashSale: "/#flash-sale",
 } as const;
+
+/** Pages under /account that guests can open. */
+export const publicAccountPages: readonly string[] = [routes.login, routes.forgotPassword, routes.resetPassword];
+
+/** Login page that returns to `path` afterwards. */
+export const signInPath = (path: string) => `${routes.login}?next=${encodeURIComponent(path)}`;
 
 /** Fixed links at the start of the header nav, before the menu categories (PDF 29). */
 export const headerNavLeading = [

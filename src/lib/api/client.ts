@@ -5,7 +5,8 @@ import type { ApiEnvelope, ApiResult, PageMeta } from "./types";
 /**
  * The single API client (CLAUDE.md: "API calls go through one API client").
  *
- * - Base URL: NEXT_PUBLIC_API_URL + /api/v1 (plan.md §5.2).
+ * - Base URL: NEXT_PUBLIC_API_URL + /api/v1 (plan.md §5.2). The browser uses the shop's own domain
+ *   instead; next.config.ts forwards /api/v1 to the API, which keeps the login cookies first-party.
  * - credentials: "include", so the httpOnly auth and guest-cart cookies travel
  *   with browser requests across the Vercel and API domains.
  * - Unwraps { success, data, meta? } and throws ApiError for
@@ -49,7 +50,8 @@ export type RequestOptions = {
 /** Builds the full URL for an API path, e.g. "/products" → http://host/api/v1/products. */
 export function apiUrl(path: string, query?: Query): string {
   const clean = path.startsWith("/") ? path : `/${path}`;
-  const url = new URL(`${env.apiUrl}${API_BASE_PATH}${clean}`);
+  const base = typeof window === "undefined" ? env.apiUrl : window.location.origin;
+  const url = new URL(`${base}${API_BASE_PATH}${clean}`);
   if (query) {
     for (const [key, raw] of Object.entries(query)) {
       const values = Array.isArray(raw) ? raw : [raw];
@@ -162,11 +164,17 @@ async function send<T, M>(path: string, opts: RequestOptions): Promise<ApiResult
 
 let refreshing: Promise<boolean> | null = null;
 
-/** One shared refresh call; resolves true when the session was renewed. */
+/**
+ * One shared refresh call; resolves true when the session was renewed, false when it has ended.
+ * A network failure is thrown instead: it does not mean that the customer is signed out.
+ */
 function refreshSession(): Promise<boolean> {
   refreshing ??= send<unknown, unknown>(REFRESH_PATH, { method: "POST", retryOnUnauthorized: false })
     .then(() => true)
-    .catch(() => false)
+    .catch((err: unknown) => {
+      if (err instanceof ApiError && (err.status === 401 || err.status === 403)) return false;
+      throw err;
+    })
     .finally(() => {
       refreshing = null;
     });

@@ -17,6 +17,11 @@ function uploadsPattern(): URL[] {
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  // The browser calls the API through the shop's own domain, so the login and cart cookies are
+  // first-party; browsers block cookies from another site (plan.md Phase 2).
+  rewrites: async () => [
+    { source: "/api/v1/:path*", destination: `${process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "")}/api/v1/:path*` },
+  ],
   images: {
     remotePatterns: uploadsPattern(),
     // The local API runs on localhost, which Next.js blocks for image optimisation

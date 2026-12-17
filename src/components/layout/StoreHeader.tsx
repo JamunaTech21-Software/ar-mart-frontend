@@ -7,6 +7,7 @@ import { en } from "@/i18n/en";
 import { headerNavLeading, routes } from "@/config/store";
 import type { Category, StoreInfo } from "@/lib/api/shell-types";
 import { menuCategories, telHref } from "@/lib/data/shell";
+import { AccountLink } from "./AccountLink";
 import { Logo } from "./Logo";
 import { SearchBar } from "./SearchBar";
 import { CategoryNavLinks } from "./CategoryNavLinks";
@@ -57,16 +58,13 @@ export function StoreHeader({
           <Logo priority />
           <SearchBar className="flex-1" categories={searchOptions} />
           <div className="flex shrink-0 items-center gap-4.5">
-            <Link href={routes.login} className="group flex items-center gap-2.5">
-              <Circle>
-                <User size={20} strokeWidth={1.75} aria-hidden="true" />
-              </Circle>
-              <span className="hidden flex-col leading-tight xl:flex">
-                <span className="text-13 text-muted">{s.welcome}</span>
-                <span className="text-16 font-bold text-ink group-hover:text-primary">{s.loginRegister}</span>
-              </span>
-              <span className="sr-only xl:hidden">{s.loginRegister}</span>
-            </Link>
+            <AccountLink
+              icon={
+                <Circle>
+                  <User size={20} strokeWidth={1.75} aria-hidden="true" />
+                </Circle>
+              }
+            />
             <Link href={routes.wishlist} aria-label={withCount(s.wishlist, wishlistCount)}>
               <Circle badge={wishlistCount}>
                 <Heart size={20} strokeWidth={1.75} aria-hidden="true" />
