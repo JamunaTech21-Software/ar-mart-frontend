@@ -46,7 +46,9 @@ export async function signOut() {
   window.location.replace(routes.home);
 }
 
-function subscribe(listener: () => void) {
+export const getSession = () => session;
+
+export function subscribeSession(listener: () => void) {
   listeners.add(listener);
   if (!started) {
     started = true;
@@ -64,7 +66,7 @@ function subscribe(listener: () => void) {
 /** The current visitor. "error": the API could not be reached, so nobody knows. */
 export function useSession(): Session {
   return useSyncExternalStore(
-    subscribe,
+    subscribeSession,
     () => session,
     () => LOADING,
   );

@@ -24,7 +24,7 @@ export function CheckoutSteps({ current, steps = en.checkout.steps, className }:
           const done = i < current;
           const active = i === current;
           return (
-            <li key={label} className={cn("flex min-w-0 items-center gap-3 md:gap-4", i < steps.length - 1 ? "flex-1" : "shrink-0")}>
+            <li key={label} className={cn("flex min-w-0 items-center gap-3 md:gap-4", i < steps.length - 1 ? "flex-1" : "shrink-0", active && "max-md:min-w-max")}>
               <span className="flex min-w-0 items-center gap-2.5" aria-current={active ? "step" : undefined}>
                 <span
                   className={cn(

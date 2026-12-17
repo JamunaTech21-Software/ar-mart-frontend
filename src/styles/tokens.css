@@ -29,6 +29,7 @@
 
   /* Warm accents */
   --color-orange: #e9a440; /* accent button, flash-sale bar, stars (PDF 22, 01) */
+  --color-bkash: #b02c60; /* bKash tag (PDF 05) */
   --color-whatsapp: #407952; /* "Order on WhatsApp" button (PDF 03) */
   --color-rust: #b35924; /* discount badge (PDF 23) */
   --color-rust-700: #8a4a26; /* "Flash sale" nav link (PDF 29) */

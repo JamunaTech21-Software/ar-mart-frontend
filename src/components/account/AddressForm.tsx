@@ -2,16 +2,17 @@
 
 import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
-import { Alert, Button, Checkbox, Chip, PhoneInput, Select, Textarea, TextInput } from "@/components/ui";
+import { Alert, Button, Checkbox, Chip, PhoneInput, Textarea, TextInput } from "@/components/ui";
 import { routes } from "@/config/store";
 import { en } from "@/i18n/en";
 import { api, userMessage } from "@/lib/api";
-import type { Address, AddressLabel, Place } from "@/lib/api/address-types";
+import type { Address, AddressLabel } from "@/lib/api/address-types";
 import type { Customer } from "@/lib/api/auth-types";
 import { normalizePhone } from "@/lib/auth";
 import { fieldErrors, focusFirstError } from "@/lib/forms";
 import { usePlaces } from "@/lib/places";
 import { AccountCard } from "./AccountCard";
+import { PlaceFields } from "./PlaceFields";
 
 const t = en.account.addresses;
 const LABELS: AddressLabel[] = ["HOME", "OFFICE", "OTHER"];
@@ -119,29 +120,7 @@ export function AddressForm({ address, customer }: { address?: Address; customer
           onChange={(e) => change({ phone: e.target.value })}
           error={errors.phone}
         />
-        <PlaceSelect
-          label={t.division}
-          list={places.divisions}
-          value={values.divisionId}
-          onChange={(divisionId) => change({ divisionId, districtId: "", thanaId: "" })}
-          error={errors.divisionId}
-        />
-        <PlaceSelect
-          label={t.district}
-          list={places.districts}
-          value={values.districtId}
-          onChange={(districtId) => change({ districtId, thanaId: "" })}
-          disabled={!values.divisionId}
-          error={errors.districtId}
-        />
-        <PlaceSelect
-          label={t.thana}
-          list={places.thanas}
-          value={values.thanaId}
-          onChange={(thanaId) => change({ thanaId })}
-          disabled={!values.districtId}
-          error={errors.thanaId}
-        />
+        <PlaceFields places={places} values={values} onChange={change} errors={errors} />
         <div role="group" aria-labelledby={labelsId}>
           <p id={labelsId} className="mb-2 text-15 font-semibold text-ink">
             {t.label}
@@ -216,37 +195,5 @@ export function AddressForm({ address, customer }: { address?: Address; customer
         ) : null}
       </form>
     </AccountCard>
-  );
-}
-
-type PlaceSelectProps = {
-  label: string;
-  list: { places: Place[]; loading: boolean };
-  value: string;
-  onChange: (id: string) => void;
-  disabled?: boolean;
-  error?: string;
-};
-
-function PlaceSelect({ label, list, value, onChange, disabled, error }: PlaceSelectProps) {
-  // Until the list is there the saved choice has no option, so the first one shows "Loading…".
-  return (
-    <Select
-      label={label}
-      required
-      value={list.loading ? "" : value}
-      onChange={(e) => onChange(e.target.value)}
-      disabled={disabled || list.loading}
-      error={error}
-    >
-      <option value="" disabled>
-        {list.loading ? en.home.loading : t.choose}
-      </option>
-      {list.places.map((p) => (
-        <option key={p.id} value={p.id}>
-          {p.nameEn}
-        </option>
-      ))}
-    </Select>
   );
 }

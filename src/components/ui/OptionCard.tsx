@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
  * Radio option card — PDF page 25 (payment methods; also delivery zones in PDF 05).
  * 78px tall, 12px radius, 1px border; selected = 1.5px primary border on green-50.
  * Left: 20px radio. Middle: title (16 semibold) + description (14 muted).
- * Right: optional tag chip (e.g. "COD", "VISA").
+ * Right: optional tag chip (e.g. "COD", "VISA") or plain text (`aside`: the price of a delivery zone, PDF 05).
  * align="top" (saved addresses, PDF 09): the radio sits beside the title, with room for an icon on the right.
  *
  * Render several inside a <fieldset> with the same `name`.
@@ -14,11 +14,12 @@ type OptionCardProps = Omit<ComponentProps<"input">, "type" | "title" | "classNa
   title: ReactNode;
   description?: ReactNode;
   tag?: ReactNode;
+  aside?: ReactNode;
   align?: "center" | "top";
   className?: string;
 };
 
-export function OptionCard({ title, description, tag, align = "center", className, ...rest }: OptionCardProps) {
+export function OptionCard({ title, description, tag, aside, align = "center", className, ...rest }: OptionCardProps) {
   return (
     <label
       className={cn(
@@ -42,6 +43,7 @@ export function OptionCard({ title, description, tag, align = "center", classNam
         <span className="text-16 font-semibold text-ink">{title}</span>
         {description ? <span className="text-14 text-muted">{description}</span> : null}
       </span>
+      {aside ? <span className="shrink-0 font-display text-15 font-bold text-ink">{aside}</span> : null}
       {tag ? (
         <span className="inline-flex h-9 shrink-0 items-center rounded-sm border border-border bg-white px-3.5 font-display text-14 font-bold text-ink">
           {tag}

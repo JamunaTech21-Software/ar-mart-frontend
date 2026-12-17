@@ -1,9 +1,10 @@
-import { Button, RatingStars } from "@/components/ui";
+import { RatingStars } from "@/components/ui";
 import { en } from "@/i18n/en";
 import type { ProductDetail } from "@/lib/api/product-types";
+import { WriteReview } from "./WriteReview";
 
-/** Average rating and the 5-to-1-star bars (PDF 03). "Write a review" is wired up in a later phase. */
-export function RatingSummary({ rating }: { rating: ProductDetail["rating"] }) {
+/** Average rating, the 5-to-1-star bars and "Write a review" (PDF 03). */
+export function RatingSummary({ slug, rating }: { slug: string; rating: ProductDetail["rating"] }) {
   return (
     <div className="rounded-card border border-border bg-peach-25 p-4 md:p-6">
       <div className="flex items-center gap-4">
@@ -31,9 +32,7 @@ export function RatingSummary({ rating }: { rating: ProductDetail["rating"] }) {
           </li>
         ))}
       </ul>
-      <Button variant="outline" size="sm" fullWidth className="mt-3.5">
-        {en.productPage.writeReview}
-      </Button>
+      <WriteReview slug={slug} />
     </div>
   );
 }

@@ -1,17 +1,18 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Heart, MapPin, Menu, MessageCircle, Phone, ShoppingCart, Truck, User, Zap } from "lucide-react";
-import { CountBadge } from "@/components/ui";
-import { formatTaka } from "@/lib/format";
+import { MapPin, Menu, MessageCircle, Phone, Truck, User, Zap } from "lucide-react";
+import { CartLink } from "@/components/cart/CartLink";
 import { en } from "@/i18n/en";
 import { headerNavLeading, routes } from "@/config/store";
 import type { Category, StoreInfo } from "@/lib/api/shell-types";
 import { menuCategories, telHref } from "@/lib/data/shell";
 import { AccountLink } from "./AccountLink";
+import { HeaderCircle } from "./HeaderCircle";
 import { Logo } from "./Logo";
 import { SearchBar } from "./SearchBar";
 import { CategoryNavLinks } from "./CategoryNavLinks";
 import { MegaMenu } from "./MegaMenu";
+import { WishlistLink } from "./WishlistLink";
 
 /**
  * StoreHeader — PDF 29 (desktop, ≥1024px) and PDF 10 (mobile / tablet).
@@ -22,25 +23,15 @@ import { MegaMenu } from "./MegaMenu";
  *
  * Categories and store info come from the API (AM-33); either may be null when the
  * API is unreachable, and the header then renders without those parts.
- * Counts and the cart total are 0 until the cart and wishlist stories (P2-FE-04, P3).
  */
 export type StoreHeaderProps = {
   categories: Category[] | null;
   storeInfo: StoreInfo | null;
-  cartCount?: number;
-  cartTotal?: number;
-  wishlistCount?: number;
 };
 
 const s = en.shell;
 
-export function StoreHeader({
-  categories,
-  storeInfo,
-  cartCount = 0,
-  cartTotal = 0,
-  wishlistCount = 0,
-}: StoreHeaderProps) {
+export function StoreHeader({ categories, storeInfo }: StoreHeaderProps) {
   const menu = menuCategories(categories);
   const navItems = [
     ...headerNavLeading,
@@ -60,25 +51,13 @@ export function StoreHeader({
           <div className="flex shrink-0 items-center gap-4.5">
             <AccountLink
               icon={
-                <Circle>
+                <HeaderCircle>
                   <User size={20} strokeWidth={1.75} aria-hidden="true" />
-                </Circle>
+                </HeaderCircle>
               }
             />
-            <Link href={routes.wishlist} aria-label={withCount(s.wishlist, wishlistCount)}>
-              <Circle badge={wishlistCount}>
-                <Heart size={20} strokeWidth={1.75} aria-hidden="true" />
-              </Circle>
-            </Link>
-            <Link href={routes.cart} className="group flex items-center gap-2.5" aria-label={withCount(s.myCart, cartCount)}>
-              <Circle badge={cartCount}>
-                <ShoppingCart size={20} strokeWidth={1.75} aria-hidden="true" />
-              </Circle>
-              <span className="flex flex-col leading-tight" aria-hidden="true">
-                <span className="text-13 text-muted">{s.myCart}</span>
-                <span className="font-display text-15 font-bold text-ink">{formatTaka(cartTotal)}</span>
-              </span>
-            </Link>
+            <WishlistLink />
+            <CartLink variant="desktop" />
           </div>
         </div>
 
@@ -110,14 +89,7 @@ export function StoreHeader({
             <Menu size={20} strokeWidth={2} aria-hidden="true" />
           </button>
           <Logo variant="mobile" className="justify-self-center" priority />
-          <Link
-            href={routes.cart}
-            aria-label={withCount(s.cart, cartCount)}
-            className="relative inline-flex size-10 items-center justify-center rounded-md border border-border-strong text-ink"
-          >
-            <ShoppingCart size={20} strokeWidth={1.75} aria-hidden="true" />
-            {cartCount > 0 ? <CountBadge count={cartCount} className="absolute -top-2 -right-2" /> : null}
-          </Link>
+          <CartLink variant="mobile" />
         </div>
         <div className="page-container py-3">
           <SearchBar variant="mobile" categories={searchOptions} />
@@ -189,18 +161,3 @@ function TopLink({ href, icon, external, children }: { href: string; icon: React
     </li>
   );
 }
-
-/** 42px pale-green circle with an optional count badge (PDF 29). */
-function Circle({ badge = 0, children }: { badge?: number; children: ReactNode }) {
-  return (
-    <span className="relative inline-flex size-[42px] shrink-0 items-center justify-center rounded-pill bg-green-50 text-primary transition-colors group-hover:bg-green-100">
-      {children}
-      {badge > 0 ? <CountBadge count={badge} className="absolute -top-1.5 -right-1.5" /> : null}
-    </span>
-  );
-}
-
-function withCount(label: string, n: number) {
-  return n > 0 ? `${label} (${n})` : label;
-}
-

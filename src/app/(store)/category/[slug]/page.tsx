@@ -8,7 +8,6 @@ import { en } from "@/i18n/en";
 import type { Category } from "@/lib/api/shell-types";
 import { getCategory } from "@/lib/data/listing";
 import { getCategories } from "@/lib/data/shell";
-import { listingHref, NO_FILTERS, parseFilters } from "@/lib/listing";
 import { pageMetadata } from "@/lib/seo";
 
 /** Prerenders every category. Next.js needs at least one entry, also when the API is down at build time. */
@@ -18,18 +17,20 @@ export async function generateStaticParams() {
   return (all.length > 0 ? all : ["spices"]).map((slug) => ({ slug }));
 }
 
-export async function generateMetadata({ params, searchParams }: PageProps<"/category/[slug]">): Promise<Metadata> {
+/**
+ * Does not read `searchParams`: that would move the tags out of the prerendered <head> (AM-37), so filtered
+ * lists and later pages all point to the plain category page.
+ */
+export async function generateMetadata({ params }: PageProps<"/category/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const result = await getCategory(slug);
   if (result.status === "not-found") return { title: en.notFound.title };
   if (result.status === "error") return {};
   const { nameEn, imageUrl } = result.category;
-  const { page } = parseFilters(await searchParams);
   return pageMetadata({
-    title: en.listing.meta.page(nameEn, page),
+    title: nameEn,
     description: en.listing.meta.category(nameEn),
-    // Filtered and sorted versions all point to the plain category page.
-    path: listingHref(routes.category(slug), { ...NO_FILTERS, page }),
+    path: routes.category(slug),
     image: imageUrl,
   });
 }
