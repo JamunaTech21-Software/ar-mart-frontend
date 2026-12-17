@@ -36,6 +36,11 @@ export async function loadSession() {
   }
 }
 
+/** After the customer changed their own details, so the header and the menu follow. */
+export function updateCustomer(customer: Customer) {
+  set({ status: "customer", customer });
+}
+
 export async function signOut() {
   await api.post("/auth/logout");
   window.location.replace(routes.home);

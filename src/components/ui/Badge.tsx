@@ -6,7 +6,7 @@ import { en } from "@/i18n/en";
 
 // ---------------------------------------------------------------- product badges
 
-export type ProductBadgeKind = "discount" | "newArrival" | "bestSeller" | "hotDeal" | "preOrder" | "pureNatural";
+export type ProductBadgeKind = "discount" | "newArrival" | "bestSeller" | "hotDeal" | "preOrder" | "pureNatural" | "default";
 
 const badgeStyles: Record<ProductBadgeKind, string> = {
   discount: "bg-rust text-white font-display",
@@ -15,6 +15,8 @@ const badgeStyles: Record<ProductBadgeKind, string> = {
   hotDeal: "bg-red text-white",
   preOrder: "bg-badge-preorder-bg text-badge-preorder-text",
   pureNatural: "border border-green-100 bg-badge-pure-bg text-primary",
+  /** Default address (PDF 09). */
+  default: "border border-green-100 bg-badge-pure-bg text-primary",
 };
 
 type ProductBadgeProps = {
