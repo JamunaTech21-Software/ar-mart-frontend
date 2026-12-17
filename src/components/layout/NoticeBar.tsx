@@ -10,7 +10,10 @@ import { clearNotice, useNotice } from "@/lib/notice";
 
 const SHOW_MS = 6000;
 
-/** Shows the messages of lib/notice above the tab bar for a few seconds (alerts and dark toast of PDF 32). */
+/**
+ * Shows the messages of lib/notice at the top right for a few seconds (alerts and dark toast of PDF 32).
+ * On desktop it starts below the cart button of the header, so the new total stays visible.
+ */
 export function NoticeBar() {
   const notice = useNotice();
   const onCartPage = usePathname() === routes.cart;
@@ -22,9 +25,9 @@ export function NoticeBar() {
   }, [notice]);
 
   if (!notice) return null;
-  const box = "pointer-events-auto w-full max-w-[480px]";
+  const box = "pointer-events-auto w-full max-w-[400px]";
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(64px+16px+env(safe-area-inset-bottom))] z-50 flex justify-center px-4 lg:bottom-6">
+    <div className="pointer-events-none fixed inset-x-0 top-[calc(16px+env(safe-area-inset-top))] z-50 flex justify-end px-4 lg:top-[112px] lg:px-6">
       {notice.kind === "addedToCart" ? (
         <Toast
           key={notice.id}

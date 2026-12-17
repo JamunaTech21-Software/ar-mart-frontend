@@ -125,6 +125,10 @@ export function showCart(cart: Cart) {
   set({ cart });
 }
 
+/** How many of this variant are in the cart. */
+export const quantityInCart = (variantId: number) =>
+  state.cart?.items.find((line) => line.variant.id === variantId)?.quantity ?? 0;
+
 export const addToCart = (variantId: number, quantity: number) =>
   send(() => api.post<Cart>("/cart/items", { variantId, quantity }));
 

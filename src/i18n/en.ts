@@ -21,6 +21,9 @@ export const en = {
     /** Card title as in PDF 27: name and weight. */
     cardTitle: (name: string, variant: string) => `${name} — ${variant}`,
     addToCartNamed: (name: string) => `Add to cart: ${name}`,
+    /** The button of a product that is in the cart; another click adds more. */
+    inCart: (n: number) => `Added (${n})`,
+    inCartNamed: (name: string, n: number) => `Added (${n}): ${name}. Add more`,
     buyNowNamed: (name: string) => `Buy now: ${name}`,
     /** Heart button; screen readers add "pressed" or "not pressed". */
     inWishlist: (name: string) => `In wishlist: ${name}`,
@@ -344,6 +347,7 @@ export const en = {
   cart: {
     viewCart: "View cart",
     added: (name: string) => `${name} added to cart`,
+    addedMore: (name: string, n: number) => `${name}: now ${n} in your cart`,
     metaTitle: "My cart",
     title: (n: number) => `My cart (${n})`,
     pageTitle: (n: number) => `My cart (${n} ${n === 1 ? "product" : "products"})`,
