@@ -27,8 +27,10 @@ export function AccountGuard({ children }: { children: ReactNode }) {
     );
   }
   return (
-    <p role="status" className="page-container py-10 text-15 text-muted">
-      {en.home.loading}
-    </p>
+    <div className="md:bg-white">
+      <p role="status" className="page-container min-h-[50dvh] py-10 text-15 text-muted">
+        {en.home.loading}
+      </p>
+    </div>
   );
 }

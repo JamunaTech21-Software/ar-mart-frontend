@@ -15,6 +15,11 @@ export const routes = {
   forgotPassword: "/account/forgot-password",
   /** The address the API puts in the reset email (AM-42). */
   resetPassword: "/account/reset-password",
+  orders: "/account/orders",
+  addresses: "/account/addresses",
+  newAddress: "/account/addresses?new=1",
+  editAddress: (id: number) => `/account/addresses?edit=${id}`,
+  profile: "/account/profile",
   wishlist: "/account/wishlist",
   /** "Offer zone" is a link, not a category (AM-23 note). */
   offers: "/offers",
