@@ -296,6 +296,7 @@ export const en = {
   },
   quantity: {
     label: "Quantity",
+    labelNamed: (name: string) => `Quantity in your cart: ${name}`,
     decrease: "Decrease quantity",
     increase: "Increase quantity",
   },

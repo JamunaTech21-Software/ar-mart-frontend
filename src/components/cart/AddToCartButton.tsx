@@ -7,7 +7,7 @@ import { Button, type ButtonProps } from "@/components/ui";
 import { routes } from "@/config/store";
 import { en } from "@/i18n/en";
 import { isApiError, userMessage } from "@/lib/api";
-import { addToCart, quantityInCart, useCart } from "@/lib/cart";
+import { addToCart, quantityInCart, useLine } from "@/lib/cart";
 import { showAddedToCart, showError, showWarning } from "@/lib/notice";
 
 type AddToCartButtonProps = Omit<ButtonProps, "onClick" | "children"> & {
@@ -20,20 +20,21 @@ type AddToCartButtonProps = Omit<ButtonProps, "onClick" | "children"> & {
 };
 
 /** Nothing left at all is an error; "only 2 more" is a warning (PDF 32). */
-function someLeft(err: unknown) {
+export function showCartError(err: unknown) {
   const max = isApiError(err) && (err.details as { maxQuantity?: unknown } | null | undefined)?.maxQuantity;
-  return typeof max === "number" && max > 0;
+  (typeof max === "number" && max > 0 ? showWarning : showError)(userMessage(err));
 }
 
 /**
  * "Add to cart" and "Buy now" of the product cards and the product page (PDF 03, 27).
- * A product that is in the cart shows "Added (2)"; another click adds more.
+ * On the product page, a product that is in the cart shows "Added (2)" and another click adds more;
+ * product cards show − 2 + instead (CardCartButton).
  */
 export function AddToCartButton({ variantId, quantity = 1, productName, buyNow = false, ...button }: AddToCartButtonProps) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-  const { cart } = useCart();
-  const inCart = buyNow ? 0 : (cart?.items.find((line) => line.variant.id === variantId)?.quantity ?? 0);
+  const { quantity: quantityNow } = useLine(variantId);
+  const inCart = buyNow ? 0 : quantityNow;
 
   async function add() {
     if (busy) return;
@@ -46,7 +47,7 @@ export function AddToCartButton({ variantId, quantity = 1, productName, buyNow =
         before > 0 ? en.cart.addedMore(productName, quantityInCart(variantId)) : en.cart.added(productName),
       );
     } catch (err) {
-      (someLeft(err) ? showWarning : showError)(userMessage(err));
+      showCartError(err);
     } finally {
       setBusy(false);
     }

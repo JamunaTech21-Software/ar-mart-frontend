@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ShoppingCart } from "lucide-react";
 import { AddToCartButton } from "@/components/cart/AddToCartButton";
+import { CardCartButton } from "@/components/cart/CardCartButton";
 import { Button, ProductBadge, RatingStars } from "@/components/ui";
 import { routes } from "@/config/store";
 import { en } from "@/i18n/en";
@@ -121,14 +121,7 @@ export function ProductCard({
             </Button>
           ) : (
             <>
-              <AddToCartButton
-                variantId={product.variant.id}
-                productName={product.nameEn}
-                size="card"
-                className="min-w-0 flex-1"
-                iconStart={<ShoppingCart size={16} strokeWidth={2} aria-hidden="true" />}
-                aria-label={en.product.addToCartNamed(name)}
-              />
+              <CardCartButton variantId={product.variant.id} productName={product.nameEn} fullName={name} />
               {showBuyNow ? (
                 <span className="hidden shrink-0 md:@min-[240px]:flex">
                   <AddToCartButton

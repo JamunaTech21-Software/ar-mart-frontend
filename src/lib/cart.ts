@@ -125,9 +125,14 @@ export function showCart(cart: Cart) {
   set({ cart });
 }
 
-/** How many of this variant are in the cart. */
-export const quantityInCart = (variantId: number) =>
-  state.cart?.items.find((line) => line.variant.id === variantId)?.quantity ?? 0;
+/** The cart line of a variant, with the quantity that was chosen last. */
+function findLine({ cart, wanted }: CartState, variantId: number) {
+  const line = cart?.items.find((item) => item.variant.id === variantId);
+  return { line, quantity: line ? (wanted.get(line.id) ?? line.quantity) : 0 };
+}
+
+export const quantityInCart = (variantId: number) => findLine(state, variantId).quantity;
+export const useLine = (variantId: number) => findLine(useCart(), variantId);
 
 export const addToCart = (variantId: number, quantity: number) =>
   send(() => api.post<Cart>("/cart/items", { variantId, quantity }));
