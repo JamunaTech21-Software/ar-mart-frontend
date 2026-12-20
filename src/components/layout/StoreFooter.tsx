@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { cacheLife } from "next/cache";
 import type { ReactNode } from "react";
 import { Camera, MapPin, MessageCircle, Music2, Phone, Play } from "lucide-react";
 import { en } from "@/i18n/en";
 import { footerPayments } from "@/config/store";
 import type { StoreInfo } from "@/lib/api/shell-types";
 import { telHref } from "@/lib/data/shell";
+import { currentYear } from "@/lib/data/year";
 import { Logo } from "./Logo";
 
 /**
@@ -16,13 +16,6 @@ import { Logo } from "./Logo";
  * When store info is unavailable, only the logo, copyright and payment chips render.
  */
 const f = en.shell.footer;
-
-/** Copyright year, cached so the footer can still be prerendered (cacheComponents). */
-async function currentYear() {
-  "use cache";
-  cacheLife("days");
-  return new Date().getFullYear();
-}
 
 export async function StoreFooter({ storeInfo }: { storeInfo: StoreInfo | null }) {
   const year = await currentYear();

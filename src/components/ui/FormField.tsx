@@ -14,6 +14,8 @@ import { en } from "@/i18n/en";
 type FieldProps = {
   id: string;
   label?: ReactNode;
+  /** At the end of the label line, such as "Forgot?" (PDF 11). */
+  labelEnd?: ReactNode;
   required?: boolean;
   /** Small grey text under the control ("Order confirmation SMS will go to this number"). */
   hint?: ReactNode;
@@ -23,19 +25,22 @@ type FieldProps = {
   children: ReactNode;
 };
 
-export function Field({ id, label, required, hint, error, className, children }: FieldProps) {
+export function Field({ id, label, labelEnd, required, hint, error, className, children }: FieldProps) {
   return (
     <div className={cn("flex flex-col", className)}>
       {label ? (
-        <label htmlFor={id} className="mb-2 text-15 font-semibold text-ink">
-          {label}
-          {required ? (
-            <span className="ml-1 text-error">
-              <span aria-hidden="true">*</span>
-              <span className="sr-only"> ({en.common.required})</span>
-            </span>
-          ) : null}
-        </label>
+        <div className="mb-2 flex items-baseline justify-between gap-3">
+          <label htmlFor={id} className="text-15 font-semibold text-ink">
+            {label}
+            {required ? (
+              <span className="ml-1 text-error">
+                <span aria-hidden="true">*</span>
+                <span className="sr-only"> ({en.common.required})</span>
+              </span>
+            ) : null}
+          </label>
+          {labelEnd}
+        </div>
       ) : null}
       {children}
       {error ? (
@@ -71,11 +76,11 @@ type SharedProps = Omit<FieldProps, "id" | "children" | "className"> & {
 
 export type TextInputProps = SharedProps & Omit<ComponentProps<"input">, "className" | "id">;
 
-export function TextInput({ id, label, required, hint, error, className, ...rest }: TextInputProps) {
+export function TextInput({ id, label, labelEnd, required, hint, error, className, ...rest }: TextInputProps) {
   const autoId = useId();
   const fieldId = id ?? autoId;
   return (
-    <Field id={fieldId} label={label} required={required} hint={hint} error={error} className={className}>
+    <Field id={fieldId} label={label} labelEnd={labelEnd} required={required} hint={hint} error={error} className={className}>
       <input
         id={fieldId}
         required={required}

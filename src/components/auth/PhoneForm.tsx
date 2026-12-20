@@ -1,16 +1,14 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Alert, Button, PhoneInput, TextInput } from "@/components/ui";
 import { en } from "@/i18n/en";
 import { isApiError } from "@/lib/api";
-import { authErrorMessage, normalizePhone, OTP_LENGTH, requestOtp, retryAfterSeconds, verifyOtp } from "@/lib/auth";
-import { OtpInput } from "./OtpInput";
+import { authErrorMessage, normalizePhone, OTP_LENGTH, requestOtp, RESEND_WAIT, retryAfterSeconds, verifyOtp } from "@/lib/auth";
+import { useCountdown } from "@/lib/countdown";
+import { CodeStep } from "./CodeStep";
 
 const t = en.auth;
-const HINT_ID = "otp-hint";
-/** The API allows a new code for the same number after this many seconds. */
-const RESEND_WAIT = 60;
 
 type Errors = { name?: string; phone?: string; code?: string; form?: string };
 
@@ -93,8 +91,6 @@ export function PhoneForm({ mode, onSignedIn, onNewNumber }: PhoneFormProps) {
     void (sentTo ? verify(sentTo) : sendCode());
   }
 
-  const waiting = seconds > 0;
-
   return (
     <form onSubmit={submit} noValidate aria-busy={busy} className="flex flex-col gap-3.5">
       {register && needsName ? <Alert tone="info">{t.newNumber}</Alert> : null}
@@ -123,25 +119,15 @@ export function PhoneForm({ mode, onSignedIn, onNewNumber }: PhoneFormProps) {
         error={errors.phone}
       />
       {sentTo ? (
-        <div>
-          <OtpInput value={code} onChange={setCode} invalid={Boolean(errors.code)} describedBy={HINT_ID} />
-          <div id={HINT_ID} className="mt-1.5 text-14 leading-5 text-muted">
-            {errors.code ? (
-              <p role="alert" className="text-error">
-                {errors.code}
-              </p>
-            ) : null}
-            {t.codeSent(sentTo)} ·{" "}
-            <button
-              type="button"
-              disabled={waiting || busy}
-              onClick={sendCode}
-              className="relative font-medium text-primary before:absolute before:-inset-x-2 before:-inset-y-3 enabled:hover:underline disabled:cursor-not-allowed"
-            >
-              {waiting ? t.resendIn(seconds) : t.resend}
-            </button>
-          </div>
-        </div>
+        <CodeStep
+          code={code}
+          onCodeChange={setCode}
+          sentTo={sentTo}
+          error={errors.code}
+          seconds={seconds}
+          busy={busy}
+          onResend={sendCode}
+        />
       ) : null}
       {errors.form ? <Alert tone="error">{errors.form}</Alert> : null}
       <Button type="submit" size="lg" fullWidth className="mt-0.5">
@@ -149,27 +135,4 @@ export function PhoneForm({ mode, onSignedIn, onNewNumber }: PhoneFormProps) {
       </Button>
     </form>
   );
-}
-
-/** Counts down to zero by the clock, so it stays right when the tab was in the background. */
-function useCountdown() {
-  const [endsAt, setEndsAt] = useState(0);
-  const [seconds, setSeconds] = useState(0);
-
-  useEffect(() => {
-    if (!endsAt) return;
-    const timer = setInterval(() => {
-      const left = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
-      setSeconds(left);
-      if (left === 0) clearInterval(timer);
-    }, 500);
-    return () => clearInterval(timer);
-  }, [endsAt]);
-
-  function start(from: number) {
-    setSeconds(from);
-    setEndsAt(Date.now() + from * 1000);
-  }
-
-  return { seconds, start };
 }

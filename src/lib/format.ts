@@ -51,6 +51,13 @@ export function formatMoment(iso: string): string {
   return `${p.day} ${p.month}, ${p.hour}:${p.minute} ${p.dayPeriod}`;
 }
 
+const hourFormat = new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: "Asia/Dhaka" });
+
+/** Hour of the day in Bangladesh, 0 to 23. */
+export function dhakaHour(date: Date): number {
+  return Number(hourFormat.format(date));
+}
+
 /** Date in Bangladesh time, e.g. "13 Dec 2026". */
 export function formatDate(iso: string): string {
   return dateFormat.format(new Date(iso));
