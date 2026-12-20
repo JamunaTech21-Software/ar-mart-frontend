@@ -35,6 +35,20 @@ export const routes = {
   combos: "/category/combo-offers",
   category: (slug: string) => `/category/${slug}`,
   product: (slug: string) => `/product/${slug}`,
+  admin: "/admin",
+  adminReports: "/admin/reports",
+  adminOrders: "/admin/orders",
+  adminCustomers: "/admin/customers",
+  adminCoupons: "/admin/coupons",
+  adminProducts: "/admin/products",
+  adminCategories: "/admin/categories",
+  adminInventory: "/admin/inventory",
+  adminContent: "/admin/content",
+  adminSettings: "/admin/settings",
+  adminLogin: "/admin/login",
+  adminForgotPassword: "/admin/forgot-password",
+  /** The address the API puts in the email for staff (AM-85). */
+  adminSetPassword: "/admin/set-password",
   /** Home-page anchors: there is no separate categories / flash-sale page in the plan (§4.1). */
   categoriesSection: "/#categories",
   flashSale: "/#flash-sale",
@@ -42,6 +56,16 @@ export const routes = {
 
 /** Pages under /account that guests can open. */
 export const publicAccountPages: readonly string[] = [routes.login, routes.forgotPassword, routes.resetPassword];
+
+/** Pages under /admin that work without a staff login. */
+export const publicAdminPages: readonly string[] = [
+  routes.adminLogin,
+  routes.adminForgotPassword,
+  routes.adminSetPassword,
+];
+
+/** Staff login page that returns to `path` afterwards. */
+export const adminSignInPath = (path: string) => `${routes.adminLogin}?next=${encodeURIComponent(path)}`;
 
 /** Login page that returns to `path` afterwards. */
 export const signInPath = (path: string) => `${routes.login}?next=${encodeURIComponent(path)}`;

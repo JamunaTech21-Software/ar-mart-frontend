@@ -93,6 +93,8 @@
   /* Font families are wired to next/font variables in globals.css (@theme inline). */
 
   --text-*: initial;
+  --text-11: 11px; /* group titles of the admin sidebar (PDF 12) */
+  --text-11--line-height: 1.5;
   --text-12: 12px;
   --text-12--line-height: 1.5;
   --text-13: 13px; /* badges, status pills, payment chips */
@@ -115,6 +117,8 @@
   --text-28--line-height: 1.25;
   --text-30: 30px; /* StatCard number (PDF 34) */
   --text-30--line-height: 1.2;
+  --text-34: 34px; /* headline of the admin sign-in (PDF 11) */
+  --text-34--line-height: 44px;
   --text-36: 36px;
   --text-36--line-height: 1.2;
   --text-42: 42px; /* rating summary number (PDF 03) */
@@ -151,6 +155,8 @@
   --container-content: 1192px; /* 4 × 283 product cards + 3 × 20 gaps (PDF 01) */
   --container-drawer: 400px; /* cart drawer (PDF 31) */
 
+  --spacing-admin-sidebar: 248px; /* PDF 12 */
+  --spacing-admin-topbar: 64px; /* PDF 12 */
   --spacing-topbar: 36px; /* desktop and mobile (PDF 29, 10) */
   --spacing-header: 84px; /* logo / search / account row (PDF 29) */
   --spacing-nav: 52px; /* category nav row (PDF 29) */

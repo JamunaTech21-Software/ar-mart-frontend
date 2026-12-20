@@ -12,7 +12,8 @@ import type { ApiEnvelope, ApiResult, PageMeta } from "./types";
  * - Unwraps { success, data, meta? } and throws ApiError for
  *   { success: false, error } and for network / timeout / non-JSON failures.
  * - In the browser, a 401 triggers one POST /auth/refresh and a single retry
- *   (P2-BE-05). Concurrent 401s share the same refresh call.
+ *   (P2-BE-05). Concurrent 401s share the same refresh call. Admin calls (/admin/...) renew the
+ *   staff login instead, which is separate from the customer login (AM-86).
  *
  * Works in server components too. There, cookies are not sent automatically:
  * pass them through `headers` when a server call needs the session.
@@ -22,9 +23,12 @@ import type { ApiEnvelope, ApiResult, PageMeta } from "./types";
  */
 
 export const API_BASE_PATH = "/api/v1";
-const REFRESH_PATH = "/auth/refresh";
+/** The same browser can be signed in to the shop and to the admin panel; each login has its own refresh. */
+const REFRESH_PATHS = { store: "/auth/refresh", admin: "/admin/auth/refresh" } as const;
+type LoginArea = keyof typeof REFRESH_PATHS;
+const areaOf = (path: string): LoginArea => (path.startsWith("/admin/") ? "admin" : "store");
 /** Auth calls that must never trigger a refresh-and-retry. */
-const NO_REFRESH_PATHS = [REFRESH_PATH, "/auth/login", "/auth/logout", "/admin/auth/login"];
+const NO_REFRESH_PATHS = [REFRESH_PATHS.store, "/auth/login", "/auth/logout", "/admin/auth/"];
 const DEFAULT_TIMEOUT_MS = 15_000;
 
 type QueryValue = string | number | boolean | null | undefined;
@@ -166,23 +170,22 @@ async function send<T, M>(path: string, opts: RequestOptions): Promise<ApiResult
 
 // ------------------------------------------------------------- token refresh
 
-let refreshing: Promise<boolean> | null = null;
+const refreshing: Record<LoginArea, Promise<boolean> | null> = { store: null, admin: null };
 
 /**
- * One shared refresh call; resolves true when the session was renewed, false when it has ended.
- * A network failure is thrown instead: it does not mean that the customer is signed out.
+ * One shared refresh call per login; resolves true when the session was renewed, false when it has ended.
+ * A network failure is thrown instead: it does not mean that the visitor is signed out.
  */
-function refreshSession(): Promise<boolean> {
-  refreshing ??= send<unknown, unknown>(REFRESH_PATH, { method: "POST", retryOnUnauthorized: false })
+function refreshSession(area: LoginArea): Promise<boolean> {
+  return (refreshing[area] ??= send<unknown, unknown>(REFRESH_PATHS[area], { method: "POST", retryOnUnauthorized: false })
     .then(() => true)
     .catch((err: unknown) => {
       if (err instanceof ApiError && (err.status === 401 || err.status === 403)) return false;
       throw err;
     })
     .finally(() => {
-      refreshing = null;
-    });
-  return refreshing;
+      refreshing[area] = null;
+    }));
 }
 
 // -------------------------------------------------------------------- public
@@ -197,7 +200,7 @@ export async function request<T, M = PageMeta>(path: string, opts: RequestOption
       err instanceof ApiError &&
       err.status === 401 &&
       !NO_REFRESH_PATHS.some((p) => path.startsWith(p));
-    if (!canRetry || !(await refreshSession())) throw err;
+    if (!canRetry || !(await refreshSession(areaOf(path)))) throw err;
     return send<T, M>(path, opts);
   }
 }

@@ -9,6 +9,8 @@ import type { OtpSent, SignedIn } from "@/lib/api/auth-types";
  */
 
 export const OTP_LENGTH = 6;
+/** The API allows a new code after this many seconds (customers and staff). */
+export const RESEND_WAIT = 60;
 export const MIN_PASSWORD_LENGTH = 8;
 
 export const requestOtp = (phone: string) => api.post<OtpSent>("/auth/otp/request", { phone });
