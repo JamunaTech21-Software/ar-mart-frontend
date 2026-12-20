@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Tabs } from "@/components/ui";
+import { ShieldCheck } from "lucide-react";
+import { Button, ButtonLink, Tabs } from "@/components/ui";
+import { routes } from "@/config/store";
 import { en } from "@/i18n/en";
 import { nextPath } from "@/lib/auth";
 import { EmailForm } from "./EmailForm";
@@ -14,6 +16,7 @@ type Mode = "login" | "register";
 /**
  * Login and Register tabs with a code by SMS, or email and password instead (PDF 08).
  * The PDF's Google button is left out until Google sign-in is built (AM-48).
+ * "Admin login" is not in the PDF: it was asked for, and has the look and the place of the Google button.
  */
 export function SignInCard() {
   const [mode, setMode] = useState<Mode>("login");
@@ -51,6 +54,17 @@ export function SignInCard() {
         <Button variant="outline" fullWidth onClick={() => setMethod(method === "phone" ? "email" : "phone")}>
           {other}
         </Button>
+        {mode === "login" ? (
+          <ButtonLink
+            href={routes.adminLogin}
+            variant="text"
+            fullWidth
+            iconStart={<ShieldCheck size={18} strokeWidth={2} aria-hidden="true" />}
+            className="mt-4 border border-border"
+          >
+            {t.adminLogin}
+          </ButtonLink>
+        ) : null}
       </div>
     </>
   );

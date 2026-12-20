@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { Lock, ShieldCheck } from "lucide-react";
 import { CodeStep } from "@/components/auth/CodeStep";
-import { Alert, Button, Checkbox, TextInput } from "@/components/ui";
+import { Alert, Button, Checkbox, PasswordInput, TextInput } from "@/components/ui";
 import { routes } from "@/config/store";
 import { en } from "@/i18n/en";
 import { adminAuthErrorMessage, adminNextPath, resendAdminCode, startAdminSignIn, verifyAdminCode } from "@/lib/admin-auth";
@@ -128,7 +128,7 @@ export function AdminSignIn() {
               error={errors.email}
               className={fieldLabel}
             />
-            <TextInput
+            <PasswordInput
               label={t.password}
               labelEnd={
                 <Link
@@ -138,7 +138,6 @@ export function AdminSignIn() {
                   {t.forgot}
                 </Link>
               }
-              type="password"
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
