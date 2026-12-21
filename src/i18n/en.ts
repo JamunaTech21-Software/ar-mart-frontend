@@ -647,6 +647,8 @@ export const en = {
     searchCategoryLabel: "Search in category",
     welcome: "Welcome",
     loginRegister: "Login / Register",
+    staff: "Staff",
+    adminLogin: "Admin login",
     wishlist: "Wishlist",
     myCart: "My cart",
     cart: "Cart",
