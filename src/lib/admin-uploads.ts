@@ -6,7 +6,7 @@ import type { StoredFile } from "@/lib/api/admin-types";
 
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 /** Limits of the API (MAX_UPLOAD_MB; product images have their own). */
-const MAX_MB = { categories: 10, products: 5 } as const;
+const MAX_MB = { categories: 10, products: 5, content: 10 } as const;
 export type UploadFolder = keyof typeof MAX_MB;
 
 /** What is wrong with a chosen file, before it is sent; null = fine. The API checks the content again. */
@@ -16,7 +16,12 @@ export function imageProblem(file: File, folder: UploadFolder): string | null {
 }
 
 /** Sends one image. The answer has the `path` to save and the `url` to show. */
-export async function uploadImage(file: File, folder: UploadFolder, signal?: AbortSignal): Promise<StoredFile> {
+export async function uploadImage(
+  file: File,
+  folder: UploadFolder,
+  signal?: AbortSignal,
+  onProgress?: (percent: number) => void,
+): Promise<StoredFile> {
   const form = new FormData();
   form.append("files", file);
   // Phone photos on a slow connection need more than the usual 15 seconds.
@@ -24,6 +29,7 @@ export async function uploadImage(file: File, folder: UploadFolder, signal?: Abo
     query: { folder },
     signal,
     timeoutMs: 120_000,
+    onUploadProgress: onProgress,
   });
   return data[0];
 }

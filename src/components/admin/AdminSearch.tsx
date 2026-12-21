@@ -13,6 +13,7 @@ import { adminSessionEnded } from "@/lib/admin-session";
 import { api, ClientErrorCode, isApiError, userMessage } from "@/lib/api";
 import type { AdminSearchResult } from "@/lib/api/admin-types";
 import { cn } from "@/lib/cn";
+import { leaveTo } from "@/lib/leave-question";
 import { useDismiss } from "@/lib/dismiss";
 import { formatTaka } from "@/lib/format";
 
@@ -91,7 +92,7 @@ export function AdminSearch() {
       if (!open || !current || !option) return;
       e.preventDefault();
       setOpenOn(null);
-      router.push(option.href);
+      leaveTo(option.href, router.push);
     }
   }
 

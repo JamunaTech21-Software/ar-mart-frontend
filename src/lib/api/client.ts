@@ -1,4 +1,5 @@
 import { env } from "@/lib/env";
+import { fetchWithProgress } from "@/lib/upload-transport";
 import { ApiError, ClientErrorCode } from "./errors";
 import type { ApiEnvelope, ApiResult, PageMeta } from "./types";
 
@@ -50,6 +51,8 @@ export type RequestOptions = {
   next?: { revalidate?: number | false; tags?: string[] };
   /** "text": the answer is a page, such as the invoice, and not { success, data }. Errors stay JSON. */
   as?: "text";
+  /** Called with 0 to 100 while a file is being sent. Browser only. */
+  onUploadProgress?: (percent: number) => void;
   /** Set false to skip the 401 refresh-and-retry. Default true. */
   retryOnUnauthorized?: boolean;
 };
@@ -124,15 +127,11 @@ async function send<T, M>(path: string, opts: RequestOptions): Promise<ApiResult
 
   let res: Response;
   try {
-    res = await fetch(apiUrl(path, query), {
-      method,
-      headers: h,
-      body: payload,
-      credentials: "include",
-      signal: buildSignal(signal, timeoutMs),
-      cache,
-      next,
-    });
+    const url = apiUrl(path, query);
+    const init = { method, headers: h, body: payload, signal: buildSignal(signal, timeoutMs) };
+    res = opts.onUploadProgress
+      ? await fetchWithProgress(url, init, opts.onUploadProgress)
+      : await fetch(url, { ...init, credentials: "include", cache, next });
   } catch (err) {
     if (err instanceof DOMException && err.name === "TimeoutError") {
       throw new ApiError(ClientErrorCode.TIMEOUT, "Request timed out", 0);

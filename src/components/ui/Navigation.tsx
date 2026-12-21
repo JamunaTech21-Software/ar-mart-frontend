@@ -137,16 +137,29 @@ type SegmentedControlProps = {
   value: string;
   onValueChange: (id: string) => void;
   label: string;
+  /** 32px high, in the label line of a field (admin forms). */
+  compact?: boolean;
   className?: string;
 };
 
 /** Sand track with a raised white "thumb" (order filters, PDF 33, 09). On phones the segments share the width. */
-export function SegmentedControl({ segments, value, onValueChange, label, className }: SegmentedControlProps) {
+export function SegmentedControl({
+  segments,
+  value,
+  onValueChange,
+  label,
+  compact = false,
+  className,
+}: SegmentedControlProps) {
   return (
     <div
       role="radiogroup"
       aria-label={label}
-      className={cn("inline-flex h-control items-center gap-1 rounded-lg bg-sand p-1", className)}
+      className={cn(
+        "inline-flex items-center rounded-lg bg-sand",
+        compact ? "h-8 gap-0.5 p-0.5" : "h-control gap-1 p-1",
+        className,
+      )}
     >
       {segments.map((s) => {
         const selected = s.id === value;
@@ -158,7 +171,10 @@ export function SegmentedControl({ segments, value, onValueChange, label, classN
             aria-checked={selected}
             onClick={() => onValueChange(s.id)}
             className={cn(
-              "inline-flex h-full items-center justify-center rounded-sm px-4 text-15 whitespace-nowrap transition-colors max-md:flex-auto max-md:px-2 max-md:text-14",
+              "inline-flex h-full items-center justify-center rounded-sm whitespace-nowrap transition-colors max-md:flex-auto",
+              compact
+                ? "relative px-3 text-13 before:absolute before:inset-x-0 before:-inset-y-2"
+                : "px-4 text-15 max-md:px-2 max-md:text-14",
               "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary",
               selected ? "bg-white font-semibold text-ink shadow-segment" : "font-medium text-muted hover:text-ink",
             )}

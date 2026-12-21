@@ -1,13 +1,13 @@
 import { publicAdminPages, routes } from "@/config/store";
 import { en } from "@/i18n/en";
 import { api, isApiError } from "@/lib/api";
-import type { AdminChallenge, AdminMe } from "@/lib/api/admin-types";
+import type { AdminChallenge, AdminLoginAnswer, AdminMe } from "@/lib/api/admin-types";
 import { authErrorMessage, nextPath } from "@/lib/auth";
 
-/* Staff sign-in (AM-83): email and password first, then a code by SMS. Separate from the customer login. */
+/* Staff sign-in (AM-83): email and password, then a code by SMS if the server wants one (AM-123). Separate from the customer login. */
 
 export const startAdminSignIn = (body: { email: string; password: string; remember: boolean }) =>
-  api.post<AdminChallenge>("/admin/auth/login", body);
+  api.post<AdminLoginAnswer>("/admin/auth/login", body);
 
 export const verifyAdminCode = (body: { challengeId: string; code: string }) =>
   api.post<AdminMe>("/admin/auth/verify", body);

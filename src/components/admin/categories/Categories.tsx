@@ -26,6 +26,8 @@ export function Categories() {
   const [tree, setTree] = useState<AdminCategory[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<AdminCategory | null>(null);
+  /** The category whose form was closed. */
+  const returnTo = useRef<number | null>(null);
   const [deleting, setDeleting] = useState<AdminCategory | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
   /** New orders that are not sent yet, one for each level (parent id, or null for the top level). */
@@ -109,14 +111,19 @@ export function Categories() {
   }
 
   function closeEdit(id: number) {
+    returnTo.current = id;
     setEditing(null);
-    // Back to the row, which is far below the form on phones.
-    requestAnimationFrame(() => {
-      const button = document.getElementById(editButtonId(id));
-      button?.scrollIntoView({ block: "center" });
-      button?.focus({ preventScroll: true });
-    });
   }
+
+  // Back to the row, which is far below the form on phones. Only once the new list is on the page: a category
+  // with another parent gets a new row.
+  useEffect(() => {
+    if (editing || returnTo.current === null) return;
+    const button = document.getElementById(editButtonId(returnTo.current));
+    returnTo.current = null;
+    button?.scrollIntoView({ block: "center" });
+    button?.focus({ preventScroll: true });
+  }, [editing]);
 
   async function saved(category: AdminCategory) {
     showInShop();
