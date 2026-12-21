@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { Trash2, X } from "lucide-react";
 import { Alert, ButtonLink, IconButton, QuantityStepper } from "@/components/ui";
@@ -14,13 +13,17 @@ import { cn } from "@/lib/cn";
 import { formatTaka } from "@/lib/format";
 import { FreeDeliveryBar } from "./FreeDeliveryBar";
 import { CartAlerts, CartEmpty, CartPending, CheckoutButton, lineState, MinimumOrder, useCartChange } from "./shared";
+import { WithPathname } from "@/components/layout/WithPathname";
 
 const t = en.cart;
 
 /** Cart panel that slides in from the right (PDF 31). A native modal dialog: focus stays inside, Escape closes it. */
 export function CartDrawer() {
+  return <WithPathname>{(pathname) => <CartDrawerView pathname={pathname} />}</WithPathname>;
+}
+
+function CartDrawerView({ pathname }: { pathname: string }) {
   const { drawerOpen } = useCart();
-  const pathname = usePathname();
 
   // "Back" while the panel is open.
   useEffect(() => closeCart, [pathname]);

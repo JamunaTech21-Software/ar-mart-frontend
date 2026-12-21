@@ -192,6 +192,30 @@ export type BulkProductsResult = {
   failed: { id: number; nameEn: string | null; reason: "INCOMPLETE" | "NOT_FOUND"; missing: ProductMissing[] }[];
 };
 
+/** POST /admin/products/import?check=true: what the file would change (AM-104). Rows as in Excel; the header is row 1. */
+export type ProductImportReport = {
+  newProducts: { slug: string; nameBn: string; nameEn: string; skus: string[] }[];
+  changes: {
+    row: number;
+    sku: string;
+    product: string;
+    isNewSize: boolean;
+    fields: { column: string; from: string; to: string }[];
+  }[];
+  unchangedRows: number;
+  errors: { row: number; column: string | null; message: string }[];
+  /** Needed to save; null when there are errors or nothing would change. */
+  token: string | null;
+};
+
+/** The answer after saving. */
+export type ProductImportResult = {
+  newProducts: number;
+  changedProducts: number;
+  changedRows: number;
+  unchangedRows: number;
+};
+
 /** POST /uploads/images: `path` is saved with the product or category, `url` shows the image. */
 export type StoredFile = { path: string; url: string; mimeType: string; size: number };
 

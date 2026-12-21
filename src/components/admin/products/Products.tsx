@@ -15,6 +15,7 @@ import { changeQuery, pageHref } from "@/lib/url-query";
 import { BulkBar } from "../BulkBar";
 import { ListSearch } from "../ListSearch";
 import { DeleteProducts } from "./DeleteProducts";
+import { ImportExport } from "./ImportExport";
 import { ProductRows, productName } from "./ProductRows";
 
 const t = en.admin.products;
@@ -49,6 +50,7 @@ export function Products() {
   const [busyId, setBusyId] = useState<number | null>(null);
   const [bulkBusy, setBulkBusy] = useState(false);
   const [deleting, setDeleting] = useState<Deleting | null>(null);
+  const [transfer, setTransfer] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const noticeRef = useRef<HTMLDivElement>(null);
   const request = useRef<AbortController | null>(null);
@@ -234,12 +236,10 @@ export function Products() {
               </option>
             ))}
           </Select>
-          {/* The dialog comes with AM-105. */}
           <Button
             variant="outline"
             size="sm"
-            disabled
-            title={en.admin.comingSoon.title}
+            onClick={() => setTransfer(true)}
             iconStart={<Download size={16} strokeWidth={2} aria-hidden="true" />}
             className="max-md:col-span-full max-md:justify-self-start"
           >
@@ -342,6 +342,24 @@ export function Products() {
         )}
       </section>
 
+      {transfer ? (
+        <ImportExport
+          filters={{ q, category, stock, status }}
+          filtered={filtered}
+          total={meta && !waiting && !error ? meta.total : null}
+          onClose={() => setTransfer(false)}
+          onSaved={(result) => {
+            setTransfer(false);
+            setNotice({ tone: "success", lines: [t.transfer.saved(result.newProducts, result.changedProducts)] });
+            showInShop();
+            void load();
+          }}
+          onUnsure={() => {
+            showInShop();
+            void load();
+          }}
+        />
+      ) : null}
       {deleting ? (
         <DeleteProducts
           count={deleting.ids.length}

@@ -1,16 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { routes } from "@/config/store";
 import { cn } from "@/lib/cn";
 import { useActiveCategory } from "./ActiveCategory";
+import { WithPathname } from "./WithPathname";
 
 export type NavItem = { label: string; href: string };
 
 /** Links in the desktop nav row; the current one is green with a 3px underline (PDF 29). */
 export function CategoryNavLinks({ items }: { items: readonly NavItem[] }) {
-  const pathname = usePathname();
+  return <WithPathname>{(pathname) => <CategoryNavLinksView pathname={pathname} items={items} />}</WithPathname>;
+}
+
+function CategoryNavLinksView({ items, pathname }: { items: readonly NavItem[]; pathname: string }) {
   const category = useActiveCategory();
 
   return (

@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import type { MouseEvent } from "react";
 import { ShoppingCart } from "lucide-react";
 import { HeaderCircle, withCount } from "@/components/layout/HeaderCircle";
@@ -10,14 +9,18 @@ import { routes } from "@/config/store";
 import { en } from "@/i18n/en";
 import { openCart, useCart } from "@/lib/cart";
 import { formatTaka } from "@/lib/format";
+import { WithPathname } from "@/components/layout/WithPathname";
 
 /**
  * Cart of the header: icon, number of products and total on desktop (PDF 29), a square button on phones
  * (PDF 10). It opens the drawer; on the cart page itself, and in a new tab, it is a normal link.
  */
 export function CartLink({ variant }: { variant: "desktop" | "mobile" }) {
+  return <WithPathname>{(pathname) => <CartLinkView pathname={pathname} variant={variant} />}</WithPathname>;
+}
+
+function CartLinkView({ variant, pathname }: { variant: "desktop" | "mobile"; pathname: string }) {
   const { cart } = useCart();
-  const pathname = usePathname();
   const count = cart?.itemCount ?? 0;
 
   function onClick(e: MouseEvent) {

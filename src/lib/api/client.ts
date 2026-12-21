@@ -49,8 +49,8 @@ export type RequestOptions = {
   /** Next.js fetch cache controls for server components. */
   cache?: RequestCache;
   next?: { revalidate?: number | false; tags?: string[] };
-  /** "text": the answer is a page, such as the invoice, and not { success, data }. Errors stay JSON. */
-  as?: "text";
+  /** The answer is not { success, data } but a page ("text", the invoice) or a file ("blob"). Errors stay JSON. */
+  as?: "text" | "blob";
   /** Called with 0 to 100 while a file is being sent. Browser only. */
   onUploadProgress?: (percent: number) => void;
   /** Set false to skip the 401 refresh-and-retry. Default true. */
@@ -142,7 +142,7 @@ async function send<T, M>(path: string, opts: RequestOptions): Promise<ApiResult
     throw new ApiError(ClientErrorCode.NETWORK, "Network request failed", 0, err);
   }
 
-  if (opts.as === "text" && res.ok) return { data: (await res.text()) as T, meta: undefined };
+  if (opts.as && res.ok) return { data: (await res[opts.as]()) as T, meta: undefined };
 
   const parsed = await parseBody(res);
 

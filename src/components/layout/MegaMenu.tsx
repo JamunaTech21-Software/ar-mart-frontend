@@ -1,6 +1,5 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { ChevronDown, Menu } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -8,6 +7,7 @@ import { en } from "@/i18n/en";
 import { CategoryTile } from "@/components/catalog/CategoryTile";
 import { toCategoryTile } from "@/lib/category";
 import type { Category } from "@/lib/api/shell-types";
+import { WithPathname } from "./WithPathname";
 
 /**
  * "All categories" trigger (PDF 29) and its panel.
@@ -18,7 +18,10 @@ import type { Category } from "@/lib/api/shell-types";
  * drawn in the PDF; raised in Jira for a design check.
  */
 export function MegaMenu({ categories }: { categories: Category[] }) {
-  const pathname = usePathname();
+  return <WithPathname>{(pathname) => <MegaMenuView pathname={pathname} categories={categories} />}</WithPathname>;
+}
+
+function MegaMenuView({ categories, pathname }: { categories: Category[]; pathname: string }) {
   // Remember the page the menu was opened on: navigating elsewhere closes it.
   const [openOn, setOpenOn] = useState<string | null>(null);
   const open = openOn === pathname;
