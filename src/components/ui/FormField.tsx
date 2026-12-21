@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, type ComponentProps, type ReactNode } from "react";
-import { Check, Eye, EyeOff } from "lucide-react";
+import { Check, Eye, EyeOff, Minus } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { en } from "@/i18n/en";
 
@@ -76,19 +76,36 @@ type SharedProps = Omit<FieldProps, "id" | "children" | "className"> & {
 
 export type TextInputProps = SharedProps & Omit<ComponentProps<"input">, "className" | "id">;
 
-export function TextInput({ id, label, labelEnd, required, hint, error, className, ...rest }: TextInputProps) {
+/** `compact`: 38px high, for the search fields above the admin tables (PDF 13, 15, 17). */
+export function TextInput({
+  id,
+  label,
+  labelEnd,
+  required,
+  hint,
+  error,
+  className,
+  compact = false,
+  icon,
+  ...rest
+}: TextInputProps & { compact?: boolean; icon?: ReactNode }) {
   const autoId = useId();
   const fieldId = id ?? autoId;
   return (
     <Field id={fieldId} label={label} labelEnd={labelEnd} required={required} hint={hint} error={error} className={className}>
-      <input
-        id={fieldId}
-        required={required}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy(fieldId, hint, error)}
-        className={cn(control, borderFor(error), "h-[46px] px-3.5")}
-        {...rest}
-      />
+      <div className="relative">
+        {icon ? (
+          <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted">{icon}</span>
+        ) : null}
+        <input
+          id={fieldId}
+          required={required}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy(fieldId, hint, error)}
+          className={cn(control, borderFor(error), compact ? "h-[38px]" : "h-[46px]", icon ? "pr-3.5 pl-[38px]" : "px-3.5")}
+          {...rest}
+        />
+      </div>
     </Field>
   );
 }
@@ -179,7 +196,17 @@ export function PhoneInput({ id, label, required, hint, error, className, ...res
 
 export type SelectProps = SharedProps & Omit<ComponentProps<"select">, "className" | "id">;
 
-export function Select({ id, label, required, hint, error, className, children, ...rest }: SelectProps) {
+export function Select({
+  id,
+  label,
+  required,
+  hint,
+  error,
+  className,
+  compact = false,
+  children,
+  ...rest
+}: SelectProps & { compact?: boolean }) {
   const autoId = useId();
   const fieldId = id ?? autoId;
   return (
@@ -190,7 +217,7 @@ export function Select({ id, label, required, hint, error, className, children, 
           required={required}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy(fieldId, hint, error)}
-          className={cn(control, borderFor(error), "h-[46px] appearance-none pr-10 pl-3.5")}
+          className={cn(control, borderFor(error), compact ? "h-[38px]" : "h-[46px]", "appearance-none pr-9 pl-3.5")}
           {...rest}
         >
           {children}
@@ -238,18 +265,29 @@ type CheckboxProps = Omit<ComponentProps<"input">, "type" | "className" | "child
 };
 
 /** 20px green checkbox with a white tick (PDF 24, 05). */
-export function Checkbox({ id, label, className, ...rest }: CheckboxProps) {
+export function Checkbox({
+  id,
+  label,
+  className,
+  indeterminate = false,
+  compact = false,
+  ...rest
+}: CheckboxProps & { indeterminate?: boolean; /** 14px, in admin tables (PDF 13, 15). */ compact?: boolean }) {
   const autoId = useId();
   const fieldId = id ?? autoId;
   return (
     <label htmlFor={fieldId} className={cn("inline-flex cursor-pointer items-center gap-3 text-15 text-ink", className)}>
-      <span className="relative inline-flex size-5 shrink-0">
+      <span className={cn("relative inline-flex shrink-0", compact ? "size-3.5" : "size-5")}>
         <input
           id={fieldId}
           type="checkbox"
+          ref={(el) => {
+            // "Some rows are ticked" exists only as a property, not in HTML.
+            if (el) el.indeterminate = indeterminate;
+          }}
           className={cn(
-            "peer size-5 cursor-pointer appearance-none rounded-xs border-[1.5px] border-line bg-white",
-            "checked:border-primary checked:bg-primary",
+            "peer size-full cursor-pointer appearance-none rounded-xs border-[1.5px] border-line bg-white",
+            "checked:border-primary checked:bg-primary indeterminate:border-primary indeterminate:bg-primary",
             "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
           )}
           {...rest}
@@ -257,7 +295,12 @@ export function Checkbox({ id, label, className, ...rest }: CheckboxProps) {
         <Check
           aria-hidden="true"
           strokeWidth={3}
-          className="pointer-events-none absolute inset-0.5 hidden size-4 text-white peer-checked:block"
+          className="pointer-events-none absolute inset-0 m-auto hidden size-4/5 text-white peer-checked:block"
+        />
+        <Minus
+          aria-hidden="true"
+          strokeWidth={3}
+          className="pointer-events-none absolute inset-0 m-auto hidden size-4/5 text-white peer-indeterminate:block"
         />
       </span>
       <span>{label}</span>

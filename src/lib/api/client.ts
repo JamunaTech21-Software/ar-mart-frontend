@@ -26,7 +26,8 @@ export const API_BASE_PATH = "/api/v1";
 /** The same browser can be signed in to the shop and to the admin panel; each login has its own refresh. */
 const REFRESH_PATHS = { store: "/auth/refresh", admin: "/admin/auth/refresh" } as const;
 type LoginArea = keyof typeof REFRESH_PATHS;
-const areaOf = (path: string): LoginArea => (path.startsWith("/admin/") ? "admin" : "store");
+/** Only staff upload images. */
+const areaOf = (path: string): LoginArea => (/^\/(admin|uploads)\//.test(path) ? "admin" : "store");
 /** Auth calls that must never trigger a refresh-and-retry. */
 const NO_REFRESH_PATHS = [REFRESH_PATHS.store, "/auth/login", "/auth/logout", "/admin/auth/"];
 const DEFAULT_TIMEOUT_MS = 15_000;

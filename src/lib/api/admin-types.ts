@@ -1,4 +1,5 @@
 import type { OrderStatusCode } from "./order-types";
+import type { PageMeta } from "./types";
 
 /** Areas of the admin panel. Only the owner has "settings" and "staff" (AM-84). */
 export type AdminPermission =
@@ -82,6 +83,68 @@ export type AdminSearchResult = {
   }[];
   customers: { id: number; name: string; phone: string | null; email: string | null }[];
 };
+
+/** A category in the admin panel, with its sub-categories in menu order (AM-96). Two levels at most. */
+export type AdminCategory = {
+  id: number;
+  parentId: number | null;
+  slug: string;
+  nameBn: string;
+  nameEn: string;
+  /** An image or an icon, not both. */
+  imagePath: string | null;
+  imageUrl: string | null;
+  icon: string | null;
+  showInMenu: boolean;
+  /** Drafts too, with the products of its sub-categories. */
+  productCount: number;
+  /** The shop needs it (Combo offers): it cannot be deleted. */
+  isFixed: boolean;
+  children: AdminCategory[];
+};
+
+/** What a product still needs before it can be published. */
+export type ProductMissing = "nameBn" | "nameEn" | "image" | "price";
+type CategoryName = { id: number; slug: string; nameBn: string; nameEn: string };
+
+export type AdminProductSize = {
+  id: number;
+  isDefault: boolean;
+  sku: string;
+  labelBn: string;
+  labelEn: string;
+  price: number;
+  compareAtPrice: number | null;
+  stock: number;
+  stockStatus: "IN_STOCK" | "LOW_STOCK" | "OUT_OF_STOCK";
+};
+
+/** GET /admin/products: one row per product, drafts too (AM-98). */
+export type AdminProductRow = {
+  id: number;
+  slug: string;
+  nameBn: string;
+  nameEn: string;
+  imageUrl: string | null;
+  category: CategoryName & { parent: CategoryName | null };
+  status: "DRAFT" | "PUBLISHED";
+  /** The default size comes first. Empty for some drafts. */
+  sizes: AdminProductSize[];
+  missing: ProductMissing[];
+  updatedAt: string;
+};
+
+/** `summary` counts the whole shop, whatever the filters. */
+export type AdminProductsMeta = PageMeta & { summary: { products: number; lowStock: number; outOfStock: number } };
+
+/** Answer 200 also when some products could not be changed. */
+export type BulkProductsResult = {
+  done: number[];
+  failed: { id: number; nameEn: string | null; reason: "INCOMPLETE" | "NOT_FOUND"; missing: ProductMissing[] }[];
+};
+
+/** POST /uploads/images: `path` is saved with the product or category, `url` shows the image. */
+export type StoredFile = { path: string; url: string; mimeType: string; size: number };
 
 /** Answer to the password step: a code was sent by SMS, nobody is signed in yet (AM-83). */
 export type AdminChallenge = {
