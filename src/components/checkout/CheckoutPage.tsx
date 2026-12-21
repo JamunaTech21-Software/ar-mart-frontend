@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { User } from "lucide-react";
 import { PlaceFields } from "@/components/account/PlaceFields";
 import { CartEmpty, CartPending } from "@/components/cart/shared";
+import { CardFields, type CardForm } from "@/components/payment/CardFields";
 import { Alert, Button, Checkbox, Chip, OptionCard, PhoneInput, Textarea, TextInput } from "@/components/ui";
 import { routes, signInPath } from "@/config/store";
 import { en } from "@/i18n/en";
@@ -15,6 +16,7 @@ import type { AddressLabel } from "@/lib/api/address-types";
 import type { Cart } from "@/lib/api/cart-types";
 import type { CheckoutOptions, PaymentMethod, PlacedOrder } from "@/lib/api/checkout-types";
 import { isEmail, normalizePhone } from "@/lib/auth";
+import { keepFailure, reportPaid } from "@/lib/card-payment";
 import { deliverTo, forgetNotices, loadCart, showCart, useCart } from "@/lib/cart";
 import { cn } from "@/lib/cn";
 import { fieldErrors, focusFirstError } from "@/lib/forms";
@@ -99,7 +101,10 @@ export function CheckoutPage({ options }: { options: CheckoutOptions }) {
 function Checkout({ options, onPlaced }: { options: CheckoutOptions; onPlaced: () => void }) {
   const router = useRouter();
   const session = useSession();
-  const { cart, zone, pending, failed } = useCart();
+  const { cart: currentCart, zone, pending, failed } = useCart();
+  /** While the card is charged, the order stays on the screen; the cart itself is empty by then. */
+  const [ordered, setOrdered] = useState<Cart | null>(null);
+  const cart = ordered ?? currentCart;
   const customer = session.customer;
   const saved = useAddresses(session.status === "customer");
   const [chosenId, setChosenId] = useState<number | "new" | null>(null);
@@ -107,6 +112,7 @@ function Checkout({ options, onPlaced }: { options: CheckoutOptions; onPlaced: (
   const [errors, setErrors] = useState<Errors>({});
   const [method, setMethod] = useState(options.paymentMethods.find((m) => m.available)?.method);
   const [busy, setBusy] = useState(false);
+  const card = useRef<CardForm>(null);
   const places = usePlaces(values.divisionId, values.districtId);
   // Sending the same id again returns the same order, so a lost answer never orders twice.
   const checkoutId = useRef<string>(undefined);
@@ -144,6 +150,14 @@ function Checkout({ options, onPlaced }: { options: CheckoutOptions; onPlaced: (
     change({ name: null, phone: null });
   }
 
+  /** The order exists now. If the card does not work, the confirmation page offers another try. */
+  async function payByCard({ order: { orderNo }, confirmationToken: token, payment }: PlacedOrder) {
+    if (!payment) return keepFailure(orderNo, en.payment.notStarted);
+    const failure = card.current ? await card.current.pay(orderNo, payment.clientSecret) : en.payment.failed;
+    if (failure) keepFailure(orderNo, failure);
+    else await reportPaid(orderNo, token);
+  }
+
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy || pending > 0 || !cart?.summary.canCheckout) return;
@@ -176,6 +190,13 @@ function Checkout({ options, onPlaced }: { options: CheckoutOptions; onPlaced: (
     setBusy(true);
     checkoutId.current ??= crypto.randomUUID();
     try {
+      if (method === "CARD") {
+        const wrong = card.current ? await card.current.check() : en.payment.notReady;
+        if (wrong) {
+          setBusy(false);
+          return setErrors({ form: wrong });
+        }
+      }
       const { data } = await api.post<PlacedOrder>("/checkout", {
         checkoutId: checkoutId.current,
         name: name.trim(),
@@ -197,6 +218,12 @@ function Checkout({ options, onPlaced }: { options: CheckoutOptions; onPlaced: (
       });
       keepConfirmation(data.order.orderNo, data.confirmationToken);
       onPlaced();
+      if (data.order.status === "AWAITING_PAYMENT") {
+        setOrdered(cart);
+        // Reloading while the bank asks opens the order, not a checkout with an empty cart.
+        window.history.replaceState(null, "", routes.confirmation(data.order.orderNo));
+        await payByCard(data);
+      }
       // Replaces the form in the history: going back must not show an order that is already placed.
       router.replace(routes.confirmation(data.order.orderNo));
     } catch (err) {
@@ -385,6 +412,11 @@ function Checkout({ options, onPlaced }: { options: CheckoutOptions; onPlaced: (
               ))}
             </div>
           </fieldset>
+          {method === "CARD" && options.stripePublishableKey ? (
+            <div className="mt-2.5 rounded-lg border border-border p-4 md:p-5">
+              <CardFields publishableKey={options.stripePublishableKey} amount={cart.summary.total} ref={card} />
+            </div>
+          ) : null}
           {method === "COD" ? (
             <Alert tone="success" className="mt-2.5">
               {t.codNote}

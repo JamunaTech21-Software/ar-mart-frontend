@@ -4,7 +4,16 @@ import type { ProductDetail } from "@/lib/api/product-types";
 import { WriteReview } from "./WriteReview";
 
 /** Average rating, the 5-to-1-star bars and "Write a review" (PDF 03). */
-export function RatingSummary({ slug, rating }: { slug: string; rating: ProductDetail["rating"] }) {
+export function RatingSummary({
+  slug,
+  rating,
+  preview,
+}: {
+  slug: string;
+  rating: ProductDetail["rating"];
+  /** The button is shown but does nothing. */
+  preview: boolean;
+}) {
   return (
     <div className="rounded-card border border-border bg-peach-25 p-4 md:p-6">
       <div className="flex items-center gap-4">
@@ -32,7 +41,9 @@ export function RatingSummary({ slug, rating }: { slug: string; rating: ProductD
           </li>
         ))}
       </ul>
-      <WriteReview slug={slug} />
+      <div inert={preview}>
+        <WriteReview slug={slug} />
+      </div>
     </div>
   );
 }

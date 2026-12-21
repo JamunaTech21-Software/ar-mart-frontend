@@ -10,7 +10,7 @@ export function fieldErrors(err: unknown): Record<string, string> {
   return found;
 }
 
-/** Brings the first wrong field into view once its message is on the page. */
+/** Brings the first wrong field (or a button that opens one) into view once its message is on the page. */
 export function focusFirstError(form: HTMLFormElement) {
-  requestAnimationFrame(() => form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+  requestAnimationFrame(() => form.querySelector<HTMLElement>('[aria-invalid="true"], [data-error]')?.focus());
 }
