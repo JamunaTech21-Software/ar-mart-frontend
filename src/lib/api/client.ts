@@ -1,4 +1,5 @@
 import { env } from "@/lib/env";
+import { fetchWithProgress } from "@/lib/upload-transport";
 import { ApiError, ClientErrorCode } from "./errors";
 import type { ApiEnvelope, ApiResult, PageMeta } from "./types";
 
@@ -26,7 +27,8 @@ export const API_BASE_PATH = "/api/v1";
 /** The same browser can be signed in to the shop and to the admin panel; each login has its own refresh. */
 const REFRESH_PATHS = { store: "/auth/refresh", admin: "/admin/auth/refresh" } as const;
 type LoginArea = keyof typeof REFRESH_PATHS;
-const areaOf = (path: string): LoginArea => (path.startsWith("/admin/") ? "admin" : "store");
+/** Only staff upload images. */
+const areaOf = (path: string): LoginArea => (/^\/(admin|uploads)\//.test(path) ? "admin" : "store");
 /** Auth calls that must never trigger a refresh-and-retry. */
 const NO_REFRESH_PATHS = [REFRESH_PATHS.store, "/auth/login", "/auth/logout", "/admin/auth/"];
 const DEFAULT_TIMEOUT_MS = 15_000;
@@ -49,6 +51,8 @@ export type RequestOptions = {
   next?: { revalidate?: number | false; tags?: string[] };
   /** "text": the answer is a page, such as the invoice, and not { success, data }. Errors stay JSON. */
   as?: "text";
+  /** Called with 0 to 100 while a file is being sent. Browser only. */
+  onUploadProgress?: (percent: number) => void;
   /** Set false to skip the 401 refresh-and-retry. Default true. */
   retryOnUnauthorized?: boolean;
 };
@@ -123,15 +127,11 @@ async function send<T, M>(path: string, opts: RequestOptions): Promise<ApiResult
 
   let res: Response;
   try {
-    res = await fetch(apiUrl(path, query), {
-      method,
-      headers: h,
-      body: payload,
-      credentials: "include",
-      signal: buildSignal(signal, timeoutMs),
-      cache,
-      next,
-    });
+    const url = apiUrl(path, query);
+    const init = { method, headers: h, body: payload, signal: buildSignal(signal, timeoutMs) };
+    res = opts.onUploadProgress
+      ? await fetchWithProgress(url, init, opts.onUploadProgress)
+      : await fetch(url, { ...init, credentials: "include", cache, next });
   } catch (err) {
     if (err instanceof DOMException && err.name === "TimeoutError") {
       throw new ApiError(ClientErrorCode.TIMEOUT, "Request timed out", 0);

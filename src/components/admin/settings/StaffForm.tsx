@@ -109,7 +109,6 @@ export function StaffForm({ staff, onClose, onSaved, onLink }: StaffFormProps) {
           placeholder={en.auth.phonePlaceholder}
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
-          hint={t.phoneHint}
           error={errors.phone}
         />
         <Select

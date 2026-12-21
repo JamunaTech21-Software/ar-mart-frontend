@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { Lock, ShieldCheck } from "lucide-react";
+import { Lock } from "lucide-react";
 import { CodeStep } from "@/components/auth/CodeStep";
 import { Alert, Button, Checkbox, PasswordInput, TextInput } from "@/components/ui";
 import { routes } from "@/config/store";
@@ -19,9 +19,15 @@ const errorText = en.auth.errors;
 /** PDF 11 draws the labels a little smaller than the shop does. */
 const fieldLabel = "[&_label]:text-14 [&_label]:leading-[18px]";
 
+/** A full load, so nothing of an earlier login is left. */
+const openAdmin = () => window.location.replace(adminNextPath(window.location.search, window.location.origin));
+
 type Errors = { email?: string; password?: string; code?: string; form?: string };
 
-/** Staff sign-in (PDF 11): email and password, then the SMS code in the same card. */
+/**
+ * Staff sign-in (PDF 11): email and password. If the server asks for it, the SMS code follows in the same
+ * card. The note about two-step verification in the PDF is left out on purpose (AM-123).
+ */
 export function AdminSignIn() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -57,13 +63,15 @@ export function AdminSignIn() {
     if (found.email || found.password) return;
     setBusy(true);
     try {
-      codeSent((await startAdminSignIn({ email: address, password, remember })).data);
+      const { data } = await startAdminSignIn({ email: address, password, remember });
+      // Stays busy: the next page is opening.
+      if (data.signedIn) return openAdmin();
+      codeSent(data);
     } catch (err) {
       const wait = retryAfterSeconds(err);
       setErrors({ form: wait === null ? adminAuthErrorMessage(err) : errorText.wait(wait) });
-    } finally {
-      setBusy(false);
     }
+    setBusy(false);
   }
 
   async function resend(current: AdminChallenge) {
@@ -87,8 +95,8 @@ export function AdminSignIn() {
     setBusy(true);
     try {
       await verifyAdminCode({ challengeId: current.challengeId, code });
-      // Stays busy: the next page is opening. A full load, so nothing of an earlier login is left.
-      window.location.replace(adminNextPath(window.location.search, window.location.origin));
+      // Stays busy: the next page is opening.
+      openAdmin();
     } catch (err) {
       setBusy(false);
       const message = adminAuthErrorMessage(err);
@@ -165,15 +173,7 @@ export function AdminSignIn() {
           >
             {t.back}
           </button>
-        ) : (
-          <Alert
-            tone="info"
-            icon={<ShieldCheck size={16} strokeWidth={2} aria-hidden="true" />}
-            className="[&>div]:text-14 [&>div]:leading-5 [&>span]:mt-0.5 [&>span]:self-start"
-          >
-            {t.twoStep}
-          </Alert>
-        )}
+        ) : null}
       </form>
     </>
   );

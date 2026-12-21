@@ -75,7 +75,7 @@ function Seed(props: SVGProps<SVGSVGElement> & { size?: number; strokeWidth?: nu
   );
 }
 
-const ICONS: Record<string, { Icon: IconComponent; tint: CategoryTint }> = {
+const ICONS = {
   wheat: { Icon: WheatSprig, tint: "green" },
   droplet: { Icon: Droplet, tint: "peach" },
   "honey-jar": { Icon: HoneyJar, tint: "peach" },
@@ -88,10 +88,14 @@ const ICONS: Record<string, { Icon: IconComponent; tint: CategoryTint }> = {
   tag: { Icon: Tag, tint: "peach" },
   // Not drawn in the PDF (whole / mixed spices): nearest Lucide icon.
   pepper: { Icon: Flame, tint: "peach" },
-};
+} satisfies Record<string, { Icon: IconComponent; tint: CategoryTint }>;
+
+export type CategoryIconName = keyof typeof ICONS;
+/** Every icon the API knows, for the icon list in the admin panel. */
+export const categoryIconNames = Object.keys(ICONS) as CategoryIconName[];
 
 const FALLBACK = { Icon: Leaf as IconComponent, tint: "green" as CategoryTint };
 
-export function categoryIcon(name: string | null | undefined) {
-  return (name && ICONS[name]) || FALLBACK;
+export function categoryIcon(name: string | null | undefined): { Icon: IconComponent; tint: CategoryTint } {
+  return name && Object.hasOwn(ICONS, name) ? ICONS[name as CategoryIconName] : FALLBACK;
 }

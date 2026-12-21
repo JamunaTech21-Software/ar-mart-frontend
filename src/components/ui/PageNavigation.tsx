@@ -48,6 +48,8 @@ type PaginationProps = {
   totalPages: number;
   /** Builds the link for a page (keeps pagination crawlable). */
   hrefFor: (page: number) => string;
+  /** 32px boxes, below the admin tables (PDF 13, 15). */
+  compact?: boolean;
   className?: string;
 };
 
@@ -64,12 +66,13 @@ function pageList(page: number, total: number): Array<number | "…"> {
   return out;
 }
 
-const pageBox =
-  "inline-flex size-9 items-center justify-center rounded-md border font-display text-14 font-medium transition-colors " +
+const pageBoxBase =
+  "inline-flex items-center justify-center rounded-md border font-display text-14 font-medium transition-colors " +
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
-export function Pagination({ page, totalPages, hrefFor, className }: PaginationProps) {
+export function Pagination({ page, totalPages, hrefFor, compact = false, className }: PaginationProps) {
   if (totalPages <= 1) return null;
+  const pageBox = cn(pageBoxBase, compact ? "relative size-8 before:absolute before:-inset-x-[3px] before:-inset-y-1.5" : "size-9");
   const idle = "border-border-strong bg-white text-ink hover:border-primary";
   const off = "pointer-events-none border-border bg-white text-subtle";
 

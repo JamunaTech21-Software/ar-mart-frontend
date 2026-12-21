@@ -43,6 +43,7 @@ export const routes = {
   adminCustomer: (id: number) => `/admin/customers/${id}`,
   adminCoupons: "/admin/coupons",
   adminProducts: "/admin/products",
+  adminProductNew: "/admin/products/new",
   adminProduct: (id: number) => `/admin/products/${id}`,
   adminCategories: "/admin/categories",
   adminInventory: "/admin/inventory",

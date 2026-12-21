@@ -1,4 +1,5 @@
 import type { OrderStatusCode } from "./order-types";
+import type { PageMeta } from "./types";
 
 /** Areas of the admin panel. Only the owner has "settings" and "staff" (AM-84). */
 export type AdminPermission =
@@ -83,7 +84,118 @@ export type AdminSearchResult = {
   customers: { id: number; name: string; phone: string | null; email: string | null }[];
 };
 
-/** Answer to the password step: a code was sent by SMS, nobody is signed in yet (AM-83). */
+/** A category in the admin panel, with its sub-categories in menu order (AM-96). Two levels at most. */
+export type AdminCategory = {
+  id: number;
+  parentId: number | null;
+  slug: string;
+  nameBn: string;
+  nameEn: string;
+  /** An image or an icon, not both. */
+  imagePath: string | null;
+  imageUrl: string | null;
+  icon: string | null;
+  showInMenu: boolean;
+  /** Drafts too, with the products of its sub-categories. */
+  productCount: number;
+  /** The shop needs it (Combo offers): it cannot be deleted. */
+  isFixed: boolean;
+  children: AdminCategory[];
+};
+
+/** What a product still needs before it can be published. */
+export type ProductMissing = "nameBn" | "nameEn" | "image" | "price";
+type CategoryName = { id: number; slug: string; nameBn: string; nameEn: string };
+
+export type AdminProductSize = {
+  id: number;
+  isDefault: boolean;
+  sku: string;
+  labelBn: string;
+  labelEn: string;
+  price: number;
+  compareAtPrice: number | null;
+  stock: number;
+  stockStatus: "IN_STOCK" | "LOW_STOCK" | "OUT_OF_STOCK";
+};
+
+/** GET /admin/products: one row per product, drafts too (AM-98). */
+export type AdminProductRow = {
+  id: number;
+  slug: string;
+  nameBn: string;
+  nameEn: string;
+  imageUrl: string | null;
+  category: CategoryName & { parent: CategoryName | null };
+  status: "DRAFT" | "PUBLISHED";
+  /** The default size comes first. Empty for some drafts. */
+  sizes: AdminProductSize[];
+  missing: ProductMissing[];
+  updatedAt: string;
+};
+
+export type AdminBrand = { id: number; name: string; slug: string };
+/** `path` is saved, `url` is shown. */
+export type AdminProductImage = { path: string; url: string };
+
+export type AdminProductFormSize = {
+  /** null: a new size. */
+  id: number | null;
+  labelBn: string;
+  labelEn: string;
+  weightGrams: number | null;
+  sku: string;
+  price: number;
+  compareAtPrice: number | null;
+  costPrice: number | null;
+  stock: number;
+  lowStockThreshold: number;
+  isDefault: boolean;
+};
+
+/** GET /admin/products/:id and the answer after saving: everything in the product form (AM-100). */
+export type AdminProduct = {
+  id: number;
+  slug: string;
+  nameBn: string;
+  nameEn: string;
+  shortDescriptionBn: string | null;
+  shortDescriptionEn: string | null;
+  /** HTML, cleaned by the API. */
+  descriptionBn: string | null;
+  descriptionEn: string | null;
+  usageBn: string | null;
+  usageEn: string | null;
+  categoryId: number;
+  brandId: number | null;
+  tags: string[];
+  status: "DRAFT" | "PUBLISHED";
+  showOnHomepage: boolean;
+  allowPreorder: boolean;
+  badges: { newArrival: boolean; bestSeller: boolean; hotDeal: boolean; pureNatural: boolean };
+  metaTitle: string | null;
+  metaDescription: string | null;
+  images: AdminProductImage[];
+  sizes: AdminProductFormSize[];
+  missing: ProductMissing[];
+  publishedAt: string | null;
+  /** Sent back when saving: if somebody else saved in between, the API refuses. */
+  updatedAt: string;
+};
+
+/** `summary` counts the whole shop, whatever the filters. */
+export type AdminProductsMeta = PageMeta & { summary: { products: number; lowStock: number; outOfStock: number } };
+
+/** Answer 200 also when some products could not be changed. */
+export type BulkProductsResult = {
+  done: number[];
+  failed: { id: number; nameEn: string | null; reason: "INCOMPLETE" | "NOT_FOUND"; missing: ProductMissing[] }[];
+};
+
+/** POST /uploads/images: `path` is saved with the product or category, `url` shows the image. */
+export type StoredFile = { path: string; url: string; mimeType: string; size: number };
+
+/** A code was sent by SMS, nobody is signed in yet (AM-83). */
 export type AdminChallenge = {
   challengeId: string;
   /** "017•••••678" */
@@ -91,3 +203,9 @@ export type AdminChallenge = {
   expiresAt: string;
   resendAt: string;
 };
+
+/**
+ * Answer to email and password (AM-123). The code is a setting of the server, off by default. Servers from
+ * before that setting leave `signedIn` out and always send a code.
+ */
+export type AdminLoginAnswer = { signedIn: true; admin: AdminMe } | ({ signedIn?: false } & AdminChallenge);
