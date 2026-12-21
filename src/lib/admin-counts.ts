@@ -15,18 +15,23 @@ const NONE: AdminCounts = { pendingOrders: 0, unreadNotifications: 0 };
 
 let counts = NONE;
 let loadedAt = 0;
+/** Goes up with every change, so an answer that was on its way meanwhile does not bring back old numbers. */
+let version = 0;
 let timer: ReturnType<typeof setInterval> | undefined;
 const listeners = new Set<() => void>();
 
 export function setAdminCounts(next: AdminCounts) {
   counts = next;
+  version++;
   listeners.forEach((listener) => listener());
 }
 
-async function load() {
+export async function loadAdminCounts() {
   loadedAt = Date.now();
+  const before = version;
   try {
-    setAdminCounts((await api.get<AdminCounts>("/admin/counts")).data);
+    const { data } = await api.get<AdminCounts>("/admin/counts");
+    if (version === before) setAdminCounts(data);
   } catch (err) {
     if (isApiError(err) && err.isUnauthorized) adminSessionEnded();
   }
@@ -34,7 +39,7 @@ async function load() {
 
 function loadIfDue() {
   // A little earlier than a minute, so a timer that fires early does not skip a round.
-  if (document.visibilityState === "visible" && Date.now() - loadedAt > EVERY_MS - 1000) void load();
+  if (document.visibilityState === "visible" && Date.now() - loadedAt > EVERY_MS - 1000) void loadAdminCounts();
 }
 
 function subscribe(listener: () => void) {

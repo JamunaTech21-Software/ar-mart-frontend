@@ -23,13 +23,15 @@ type ProductBadgeProps = {
   kind: ProductBadgeKind;
   /** Discount percentage for kind="discount", e.g. 14 → "-14%". */
   percent?: number;
+  /** Replaces the text of the kind, e.g. "You" in the staff list. */
+  label?: string;
   /** Optional leading icon (the hero's leaf on "Pure & Natural", PDF 01). */
   icon?: ReactNode;
   className?: string;
 };
 
-export function ProductBadge({ kind, percent, icon, className }: ProductBadgeProps) {
-  const label = kind === "discount" ? `-${percent ?? 0}%` : en.badge[kind];
+export function ProductBadge({ kind, percent, label, icon, className }: ProductBadgeProps) {
+  const text = label ?? (kind === "discount" ? `-${percent ?? 0}%` : en.badge[kind]);
   return (
     <span
       className={cn(
@@ -39,7 +41,7 @@ export function ProductBadge({ kind, percent, icon, className }: ProductBadgePro
       )}
     >
       {icon}
-      {label}
+      {text}
     </span>
   );
 }

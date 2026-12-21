@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { MapPin, Menu, MessageCircle, Phone, Truck, User, Zap } from "lucide-react";
+import { MapPin, Menu, MessageCircle, Phone, ShieldCheck, Truck, User, Zap } from "lucide-react";
 import { CartLink } from "@/components/cart/CartLink";
 import { en } from "@/i18n/en";
 import { headerNavLeading, routes } from "@/config/store";
@@ -56,6 +56,7 @@ export function StoreHeader({ categories, storeInfo }: StoreHeaderProps) {
                 </HeaderCircle>
               }
             />
+            <AdminLoginLink />
             <WishlistLink />
             <CartLink variant="desktop" />
           </div>
@@ -96,6 +97,22 @@ export function StoreHeader({ categories, storeInfo }: StoreHeaderProps) {
         </div>
       </div>
     </header>
+  );
+}
+
+/** Not in the PDF: asked for, in the style of the account link beside it. Phones have it on the login page only. */
+function AdminLoginLink() {
+  return (
+    <Link href={routes.adminLogin} title={s.adminLogin} className="group flex items-center gap-2.5">
+      <HeaderCircle>
+        <ShieldCheck size={20} strokeWidth={1.75} aria-hidden="true" />
+      </HeaderCircle>
+      <span className="hidden flex-col leading-tight whitespace-nowrap xl:flex">
+        <span className="text-13 text-muted">{s.staff}</span>
+        <span className="text-16 font-bold text-ink group-hover:text-primary">{s.adminLogin}</span>
+      </span>
+      <span className="sr-only xl:hidden">{s.adminLogin}</span>
+    </Link>
   );
 }
 

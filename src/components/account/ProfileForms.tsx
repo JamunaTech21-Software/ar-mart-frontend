@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Alert, Button, PhoneInput, TextInput } from "@/components/ui";
+import { Alert, Button, PhoneInput, PasswordInput, TextInput } from "@/components/ui";
 import { en } from "@/i18n/en";
 import { api, userMessage } from "@/lib/api";
 import type { Customer } from "@/lib/api/auth-types";
@@ -152,10 +152,9 @@ function PasswordForm({ customer }: { customer: Customer }) {
           {/* Lets password managers save the new password with the right account. */}
           <input type="email" autoComplete="username" value={customer.email} readOnly hidden />
           {customer.hasPassword ? (
-            <TextInput
+            <PasswordInput
               label={t.currentPassword}
               required
-              type="password"
               autoComplete="current-password"
               value={current}
               onChange={(e) => setCurrent(e.target.value)}
@@ -163,20 +162,18 @@ function PasswordForm({ customer }: { customer: Customer }) {
               className="md:col-span-2 md:w-[calc(50%-8px)]"
             />
           ) : null}
-          <TextInput
+          <PasswordInput
             label={en.auth.newPassword}
             required
-            type="password"
             autoComplete="new-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             hint={en.auth.passwordHint}
             error={errors.newPassword}
           />
-          <TextInput
+          <PasswordInput
             label={en.auth.repeatPassword}
             required
-            type="password"
             autoComplete="new-password"
             value={repeat}
             onChange={(e) => setRepeat(e.target.value)}

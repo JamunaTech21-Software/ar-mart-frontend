@@ -1,11 +1,8 @@
-"use client";
-
-import { Bell, Search } from "lucide-react";
-import { IconButton } from "@/components/ui";
 import { en } from "@/i18n/en";
-import { useAdminCounts } from "@/lib/admin-counts";
 import type { AdminMe } from "@/lib/api/admin-types";
+import { AdminBell } from "./AdminBell";
 import { AdminMenu } from "./AdminMenu";
+import { AdminSearch } from "./AdminSearch";
 
 const t = en.admin;
 
@@ -16,34 +13,13 @@ function initials(name: string): string {
   return picked.map((word) => Array.from(word ?? "")[0] ?? "").join("").toUpperCase();
 }
 
-/** White bar above every admin page (PDF 12). Search and the list of the bell come with AM-91. */
+/** White bar above every admin page (PDF 12). */
 export function AdminTopBar({ admin }: { admin: AdminMe }) {
-  const { unreadNotifications } = useAdminCounts();
-
   return (
     <header className="sticky top-0 z-30 flex h-admin-topbar items-center gap-2.5 border-b border-border bg-white px-(--gutter) lg:px-7">
       <AdminMenu admin={admin} />
-      <div className="relative min-w-0 flex-1">
-        <Search
-          size={16}
-          strokeWidth={2}
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted"
-        />
-        <input
-          type="search"
-          disabled
-          aria-label={t.topBar.search}
-          placeholder={t.topBar.search}
-          className="h-10 w-full max-w-[420px] truncate rounded-md border border-border bg-sand pr-3.5 pl-[39px] text-14 text-ink outline-none placeholder:text-muted focus:border-primary"
-        />
-      </div>
-      <IconButton
-        label={t.topBar.notifications}
-        icon={<Bell size={18} strokeWidth={2} aria-hidden="true" />}
-        badge={unreadNotifications}
-        disabled
-      />
+      <AdminSearch />
+      <AdminBell />
       <div className="flex shrink-0 items-center gap-2.5">
         <span
           aria-hidden="true"

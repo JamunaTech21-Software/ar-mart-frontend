@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { routes } from "@/config/store";
-import { api, isApiError } from "@/lib/api";
+import { api, isApiError, userMessage } from "@/lib/api";
 import type { AdminMe } from "@/lib/api/admin-types";
 
 /*
@@ -38,6 +38,12 @@ export async function loadAdminSession() {
 /** The login ended while a page was open: AdminGuard leads to the sign-in page. */
 export function adminSessionEnded() {
   set({ status: "guest", admin: null });
+}
+
+/** Text for a failed admin call. If the login has ended, the sign-in page opens as well. */
+export function adminErrorMessage(err: unknown): string {
+  if (isApiError(err) && err.isUnauthorized) adminSessionEnded();
+  return userMessage(err);
 }
 
 export async function adminSignOut() {

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { Alert, Button, TextInput } from "@/components/ui";
+import { Alert, Button, PasswordInput, TextInput } from "@/components/ui";
 import { routes } from "@/config/store";
 import { en } from "@/i18n/en";
 import { authErrorMessage, isEmail, MIN_PASSWORD_LENGTH, registerWithEmail, signInWithEmail } from "@/lib/auth";
@@ -66,9 +66,8 @@ export function EmailForm({ mode, onSignedIn }: { mode: "login" | "register"; on
         error={errors.email}
       />
       <div>
-        <TextInput
+        <PasswordInput
           label={t.password}
-          type="password"
           autoComplete={register ? "new-password" : "current-password"}
           value={password}
           onChange={(e) => setPassword(e.target.value)}

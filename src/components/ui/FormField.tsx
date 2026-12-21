@@ -1,7 +1,7 @@
 "use client";
 
-import { useId, type ComponentProps, type ReactNode } from "react";
-import { Check } from "lucide-react";
+import { useId, useState, type ComponentProps, type ReactNode } from "react";
+import { Check, Eye, EyeOff } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { en } from "@/i18n/en";
 
@@ -89,6 +89,52 @@ export function TextInput({ id, label, labelEnd, required, hint, error, classNam
         className={cn(control, borderFor(error), "h-[46px] px-3.5")}
         {...rest}
       />
+    </Field>
+  );
+}
+
+// -------------------------------------------------------------- password input
+
+/** Password field with an eye button that shows or hides what was typed. Not in the PDF; asked for by the team. */
+export function PasswordInput({
+  id,
+  label,
+  labelEnd,
+  required,
+  hint,
+  error,
+  className,
+  ...rest
+}: Omit<TextInputProps, "type">) {
+  const autoId = useId();
+  const fieldId = id ?? autoId;
+  const [visible, setVisible] = useState(false);
+  const Icon = visible ? EyeOff : Eye;
+  return (
+    <Field id={fieldId} label={label} labelEnd={labelEnd} required={required} hint={hint} error={error} className={className}>
+      <div className="relative">
+        <input
+          id={fieldId}
+          type={visible ? "text" : "password"}
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          required={required}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy(fieldId, hint, error)}
+          className={cn(control, borderFor(error), "password-input h-[46px] pr-12 pl-3.5")}
+          {...rest}
+        />
+        <button
+          type="button"
+          aria-label={visible ? en.common.hidePassword : en.common.showPassword}
+          aria-controls={fieldId}
+          onClick={() => setVisible(!visible)}
+          className="absolute inset-y-px right-px flex w-control items-center justify-center rounded-md text-muted hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+        >
+          <Icon size={18} strokeWidth={2} aria-hidden="true" />
+        </button>
+      </div>
     </Field>
   );
 }

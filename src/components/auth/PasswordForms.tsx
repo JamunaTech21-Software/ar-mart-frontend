@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { Alert, Button, ButtonLink, TextInput } from "@/components/ui";
+import { Alert, Button, ButtonLink, PasswordInput, TextInput } from "@/components/ui";
 import { routes } from "@/config/store";
 import { en } from "@/i18n/en";
 import { cn } from "@/lib/cn";
@@ -154,18 +154,16 @@ export function ResetPasswordForm({ token, area = "customer" }: { token: string;
   return (
     <Panel area={area} title={a.text.reset.title} text={a.text.reset.text}>
       <form onSubmit={submit} noValidate aria-busy={busy} className="flex flex-col gap-3.5">
-        <TextInput
+        <PasswordInput
           label={t.newPassword}
-          type="password"
           autoComplete="new-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           hint={a.text.passwordHint}
           error={errors.password}
         />
-        <TextInput
+        <PasswordInput
           label={t.repeatPassword}
-          type="password"
           autoComplete="new-password"
           value={repeat}
           onChange={(e) => setRepeat(e.target.value)}
