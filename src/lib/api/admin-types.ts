@@ -1,4 +1,5 @@
-import type { PaymentMethod } from "./checkout-types";
+import type { Cart } from "./cart-types";
+import type { DeliveryZone, PaymentMethod } from "./checkout-types";
 import type { Order, OrderStatusCode, PaymentStatus } from "./order-types";
 import type { PageMeta } from "./types";
 
@@ -321,3 +322,37 @@ export type AdminChallenge = {
  * before that setting leave `signedIn` out and always send a code.
  */
 export type AdminLoginAnswer = { signedIn: true; admin: AdminMe } | ({ signedIn?: false } & AdminChallenge);
+
+/** GET /admin/couriers (AM-117). Hide the tracking code field unless `needsTrackingCode`. */
+export type AdminCourier = { code: string; name: string; needsTrackingCode: boolean };
+
+/** POST /admin/orders/{no}/consignment. */
+export type AdminConsignmentCreated = { order: AdminOrderPage; sms: "SENT" | "FAILED" | "NONE" };
+
+/** POST /admin/orders/consignments: what was sent, and the rows to correct. */
+export type AdminConsignmentsResult = {
+  done: string[];
+  failed: {
+    orderNo: string;
+    reason: "NOT_FOUND" | "NOT_CONFIRMED" | "ALREADY_SENT" | "NOT_POSSIBLE" | "COD_TOO_HIGH" | "CODE_USED" | "JUST_CHANGED";
+    message: string;
+    status: OrderStatusCode | null;
+  }[];
+  smsFailed: string[];
+};
+
+/** GET /admin/customers/lookup?phone= (AM-119). A new number: name and address are null. */
+export type AdminCustomerLookup = {
+  phone: string;
+  customerId: number | null;
+  name: string | null;
+  /** Of the last order, else the default address of the account. */
+  address: Order["address"] | null;
+  orderCount: number;
+};
+
+/** POST /admin/orders/quote: like the checkout quote; `cart.items[].id` is the size id. */
+export type AdminManualQuote = { zone: DeliveryZone | null; cart: Cart };
+
+/** POST /admin/orders */
+export type AdminManualOrderCreated = { order: AdminOrderPage; sms: "SENT" | "FAILED" | "NONE" };

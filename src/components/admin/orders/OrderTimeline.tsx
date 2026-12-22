@@ -92,12 +92,14 @@ function stepTitle(s: Step, pending: boolean): string {
   return t.steps[s.step];
 }
 
-/** "10 Dec, 3:12 PM · by customer", or "—" for a step still to come. The reason of a cancel or return too. */
+/** "10 Dec, 3:12 PM · by customer", or "—" for a step still to come. The reason of a cancel or return too, or the parcel of a shipped order. */
 function stepText(s: Step): string {
   if (!s.at) return "—";
   const by = s.by ? (s.by.type === "STAFF" && s.by.name ? t.byName(s.by.name) : t.by[s.by.type]) : null;
   const line = [formatShortMoment(s.at), by].filter(Boolean).join(" · ");
-  return s.note ? `${line}\n${t.reason(s.note)}` : line;
+  if (!s.note) return line;
+  // Shipped: the parcel (courier, code, COD amount) rather than a reason.
+  return `${line}\n${s.step === "SHIPPED" ? s.note : t.reason(s.note)}`;
 }
 
 function calling(calls: AdminOrderPage["calls"]): string {

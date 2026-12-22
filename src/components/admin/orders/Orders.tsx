@@ -3,7 +3,8 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Download, Filter, Plus, Printer, Truck } from "lucide-react";
-import { Alert, Button, Checkbox, CountBadge, Pagination, SegmentedControl, Select, TextInput, type AlertTone } from "@/components/ui";
+import { Alert, Button, ButtonLink, Checkbox, CountBadge, Pagination, SegmentedControl, Select, TextInput, type AlertTone } from "@/components/ui";
+import { routes } from "@/config/store";
 import { en } from "@/i18n/en";
 import { showSuccess } from "@/lib/notice";
 import { loadAdminCounts } from "@/lib/admin-counts";
@@ -14,6 +15,7 @@ import { cn } from "@/lib/cn";
 import { downloadFile, todayInDhaka } from "@/lib/download";
 import { changeQuery, pageHref } from "@/lib/url-query";
 import { BulkBar } from "../BulkBar";
+import { SendToCourier } from "./SendToCourier";
 import { ListSearch } from "../ListSearch";
 import { isFiltered, moreCount, NO_FILTERS, PAYMENT_STATUSES, PAYMENTS, PERIODS, readFilters, TABS, toQuery, type OrderFilters } from "./order-filters";
 import { OrderRows, type RowAction } from "./OrderRows";
@@ -56,6 +58,7 @@ export function Orders() {
   const noticeRef = useRef<HTMLDivElement>(null);
   const [changing, setChanging] = useState<Changing | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [shipping, setShipping] = useState<AdminOrderRow[] | null>(null);
   const invoices = useInvoices((err) => setNotice({ tone: "error", lines: [adminErrorMessage(err)] }));
 
   const load = useCallback(async () => {
@@ -189,10 +192,9 @@ export function Orders() {
           <h1 className="font-sans text-24 font-bold text-ink">{t.title}</h1>
           <p className="mt-0.5 text-14 text-muted">{t.subtitle}</p>
         </div>
-        {/* The page comes with AM-120. */}
-        <Button size="sm" disabled title={en.admin.comingSoon.title} iconStart={<Plus size={16} strokeWidth={2} aria-hidden="true" />}>
+        <ButtonLink href={routes.adminOrderNew} size="sm" iconStart={<Plus size={16} strokeWidth={2} aria-hidden="true" />}>
           {t.manual}
-        </Button>
+        </ButtonLink>
       </div>
 
       <dl className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4 xl:gap-[25px]">
@@ -240,8 +242,15 @@ export function Orders() {
             >
               {t.bulk.confirm}
             </Button>
-            {/* Comes with AM-118. */}
-            <Button size="sm" variant="outline" disabled title={en.admin.comingSoon.title} iconStart={<Truck size={16} strokeWidth={2} aria-hidden="true" />}>
+            <Button
+              size="sm"
+              variant="outline"
+              iconStart={<Truck size={16} strokeWidth={2} aria-hidden="true" />}
+              onClick={() => {
+                setNotice(null);
+                setShipping(rows.filter((r) => selected.has(r.orderNo)));
+              }}
+            >
               {t.bulk.courier}
             </Button>
             <Button
@@ -319,6 +328,26 @@ export function Orders() {
           onConfirm={(choice) =>
             changing.order ? changeOne(changing.order, changing.action, choice) : changeMany(changing.action, changing.orderNos, choice)
           }
+        />
+      ) : null}
+      {shipping ? (
+        <SendToCourier
+          orders={shipping}
+          onClose={() => setShipping(null)}
+          onSent={(orderNos, courier, smsFailed) => {
+            const done = en.admin.courier.dialog.sentMany(orderNos.length, courier);
+            setNotice(
+              smsFailed.length > 0
+                ? { tone: "warning", lines: [done, ...smsFailed.map((no) => en.admin.courier.dialog.smsFailed(no))] }
+                : { tone: "success", lines: [done] },
+            );
+            select(orderNos, false);
+            void refresh();
+          }}
+          onUnsure={(message) => {
+            setNotice({ tone: "error", lines: [message, t.result.unsure] });
+            void refresh();
+          }}
         />
       ) : null}
       {invoices.view}

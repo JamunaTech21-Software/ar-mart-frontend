@@ -179,6 +179,19 @@ export function MoneyInput(props: TextInputProps) {
   );
 }
 
+/** COD amount with the two-line "COD ৳" box in front (PDF 14). */
+export function CodInput(props: TextInputProps) {
+  return (
+    <PrefixInput
+      inputMode="decimal"
+      autoComplete="off"
+      prefixText={`${en.admin.courier.codShort}\n${en.common.taka}`}
+      prefixClass="w-[57px] text-center leading-[1.15] whitespace-pre-line"
+      {...props}
+    />
+  );
+}
+
 function PrefixInput({
   id,
   label,
