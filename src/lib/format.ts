@@ -64,10 +64,10 @@ const shortMomentFormat = new Intl.DateTimeFormat("en-US", {
 });
 
 /** Admin lists: "10 Dec, 3:12 PM" in Bangladesh time, with the year when it is not this year (PDF 13). */
-export function formatShortMoment(iso: string, now = new Date()): string {
+export function formatShortMoment(iso: string, { now = new Date(), withYear = false } = {}): string {
   const parts = (d: Date) => Object.fromEntries(shortMomentFormat.formatToParts(d).map(({ type, value }) => [type, value]));
   const p = parts(new Date(iso));
-  const year = p.year === parts(now).year ? "" : ` ${p.year}`;
+  const year = !withYear && p.year === parts(now).year ? "" : ` ${p.year}`;
   return `${p.day} ${p.month}${year}, ${p.hour}:${p.minute} ${p.dayPeriod}`;
 }
 

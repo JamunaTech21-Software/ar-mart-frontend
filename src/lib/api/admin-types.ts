@@ -1,5 +1,5 @@
 import type { PaymentMethod } from "./checkout-types";
-import type { OrderStatusCode, PaymentStatus } from "./order-types";
+import type { Order, OrderStatusCode, PaymentStatus } from "./order-types";
 import type { PageMeta } from "./types";
 
 /** Areas of the admin panel. Only the owner has "settings" and "staff" (AM-84). */
@@ -215,6 +215,56 @@ export type AdminOrderRow = {
   nextStatuses: OrderStatusCode[];
   canSendToCourier: boolean;
   codDue: number;
+};
+
+/** GET /admin/orders/{no}: everything on PDF 14 (AM-113). */
+export type AdminOrderPage = {
+  order: Order;
+  receivedAt: string;
+  /** "Items (4)": all units. */
+  unitCount: number;
+  nextStatuses: OrderStatusCode[];
+  expectedDeliveryOn: string | null;
+  courier: { name: string | null; trackingCode: string | null } | null;
+  consignment: {
+    canCreate: boolean;
+    canEdit: boolean;
+    codDue: number;
+    saved: { courier: string | null; name: string | null; trackingCode: string | null; codAmount: number | null } | null;
+  };
+  payment: { paid: number; refund: { amount: number; via: "CARD" | "HAND" } | null };
+  customer: { id: number | null; orderCount: number; spent: number };
+  timeline: {
+    step: "PLACED" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "RETURNED";
+    state: "DONE" | "CURRENT" | "UPCOMING";
+    at: string | null;
+    by: { type: "CUSTOMER" | "STAFF" | "SYSTEM"; name: string | null } | null;
+    note: string | null;
+  }[];
+  calls: {
+    attempts: number;
+    planned: number;
+    assignedTo: { id: number; name: string } | null;
+    lastResult: "NO_ANSWER" | "CALL_LATER" | "CONFIRMED" | null;
+  };
+  log: {
+    id: number;
+    kind: "NOTE" | "CALL" | "REFUND" | "REFUND_FAILED" | "RESTOCK" | "COURIER";
+    at: string;
+    by: { id: number; name: string } | null;
+    text: string | null;
+    callResult: "NO_ANSWER" | "CALL_LATER" | "CONFIRMED" | null;
+  }[];
+};
+
+/** PATCH /admin/orders/{no}/status. */
+export type AdminStatusChanged = { order: AdminOrderRow; sms: "SENT" | "FAILED" | "NONE" };
+
+/** POST /admin/orders/bulk. */
+export type AdminBulkResult = {
+  done: string[];
+  failed: { orderNo: string; reason: "NOT_FOUND" | "NOT_POSSIBLE" | "JUST_CHANGED"; status: OrderStatusCode | null }[];
+  smsFailed: string[];
 };
 
 export type AdminOrdersMeta = PageMeta & {

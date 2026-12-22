@@ -2,23 +2,37 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Download, Filter, Plus } from "lucide-react";
-import { Alert, Button, Checkbox, CountBadge, Pagination, SegmentedControl, Select, TextInput } from "@/components/ui";
+import { Check, Download, Filter, Plus, Printer, Truck } from "lucide-react";
+import { Alert, Button, Checkbox, CountBadge, Pagination, SegmentedControl, Select, TextInput, type AlertTone } from "@/components/ui";
 import { en } from "@/i18n/en";
+import { loadAdminCounts } from "@/lib/admin-counts";
 import { adminErrorMessage } from "@/lib/admin-session";
 import { api, ClientErrorCode, isApiError } from "@/lib/api";
-import type { AdminOrderRow, AdminOrdersMeta } from "@/lib/api/admin-types";
+import type { AdminBulkResult, AdminOrderRow, AdminOrdersMeta, AdminStatusChanged } from "@/lib/api/admin-types";
 import { cn } from "@/lib/cn";
+import { downloadFile, todayInDhaka } from "@/lib/download";
 import { changeQuery, pageHref } from "@/lib/url-query";
+import { BulkBar } from "../BulkBar";
 import { ListSearch } from "../ListSearch";
 import { isFiltered, moreCount, NO_FILTERS, PAYMENT_STATUSES, PAYMENTS, PERIODS, readFilters, TABS, toQuery, type OrderFilters } from "./order-filters";
-import { OrderRows } from "./OrderRows";
+import { OrderRows, type RowAction } from "./OrderRows";
+import { StatusDialog, type StatusAction, type StatusChoice } from "./StatusDialog";
+import { useInvoices } from "./useInvoices";
 
 const t = en.admin.orders;
 /** Tabs with their number in PDF 13; the others are drawn without. */
 const COUNTED = new Set(["all", "pending", "confirmed", "shipped"]);
 
 type Loaded = { key: string; rows: AdminOrderRow[]; meta: AdminOrdersMeta };
+type Notice = { tone: AlertTone; lines: string[] };
+/** One order from its row menu (with the status on the screen), or the ticked ones. */
+type Changing = { action: StatusAction; orderNos: string[]; order: AdminOrderRow | null };
+
+/** "AR-10480: already shipped". */
+function failedLine(f: AdminBulkResult["failed"][number]): string {
+  if (f.reason === "NOT_POSSIBLE" && f.status) return `${f.orderNo}: ${t.result.because[f.status]}`;
+  return `${f.orderNo}: ${t.result[f.reason === "NOT_FOUND" ? "notFound" : "justChanged"]}`;
+}
 
 /** Orders page (PDF 13, AM-111). Tab, filters and page are in the address. */
 export function Orders() {
@@ -31,6 +45,12 @@ export function Orders() {
   const [failed, setFailed] = useState<{ key: string; message: string } | null>(null);
   const [moreOpen, setMoreOpen] = useState(() => moreCount(filters) > 0);
   const request = useRef<AbortController | null>(null);
+  const [ticked, setTicked] = useState<{ key: string; nos: ReadonlySet<string> }>({ key: "", nos: new Set() });
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const noticeRef = useRef<HTMLDivElement>(null);
+  const [changing, setChanging] = useState<Changing | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const invoices = useInvoices((err) => setNotice({ tone: "error", lines: [adminErrorMessage(err)] }));
 
   const load = useCallback(async () => {
     request.current?.abort();
@@ -59,12 +79,102 @@ export function Orders() {
     return () => request.current?.abort();
   }, [load]);
 
+  // On phones the message can be far above the button that was used.
+  useEffect(() => {
+    if (notice) noticeRef.current?.scrollIntoView({ block: "nearest" });
+  }, [notice]);
+
   const meta = loaded?.meta;
   const rows = loaded?.rows ?? [];
   const error = failed?.key === key ? failed.message : null;
   const waiting = !error && loaded?.key !== key;
   const filtered = isFiltered(filters);
-  const setFilter = (changes: Record<string, string | null>) => changeQuery({ ...changes, page: null });
+  const selected = ticked.key === key ? ticked.nos : new Set<string>();
+  const setFilter = (changes: Record<string, string | null>) => {
+    setNotice(null);
+    changeQuery({ ...changes, page: null });
+  };
+
+  function select(nos: string[], on: boolean) {
+    const next = new Set(selected);
+    for (const no of nos) {
+      if (on) next.add(no);
+      else next.delete(no);
+    }
+    setTicked({ key, nos: next });
+  }
+
+  /** The list, the cards, the tabs and the badge in the menu, after a change. */
+  async function refresh() {
+    void loadAdminCounts();
+    await load();
+  }
+
+  async function changeOne(order: AdminOrderRow, action: StatusAction, choice: StatusChoice) {
+    try {
+      const { data } = await api.patch<AdminStatusChanged>(`/admin/orders/${order.orderNo}/status`, {
+        from: order.status,
+        status: action === "confirm" ? "CONFIRMED" : "CANCELLED",
+        ...choice,
+      });
+      const done = t.result.one[action](order.orderNo);
+      setNotice(data.sms === "FAILED" ? { tone: "warning", lines: [done, t.result.smsFailed(order.orderNo)] } : { tone: "success", lines: [done] });
+    } catch (err) {
+      if (!isApiError(err) || err.status !== 409) throw err;
+      setNotice({ tone: "warning", lines: [t.result.changedMeanwhile(order.orderNo)] });
+    }
+    select([order.orderNo], false);
+    await refresh();
+  }
+
+  async function changeMany(action: StatusAction, orderNos: string[], choice: StatusChoice) {
+    try {
+      const { data } = await api.post<AdminBulkResult>("/admin/orders/bulk", { orderNos, action, ...choice });
+      const lines = [
+        ...(data.done.length > 0 ? [t.result.many[action](data.done.length)] : []),
+        ...data.failed.map(failedLine),
+        ...data.smsFailed.map((no) => t.result.smsFailed(no)),
+      ];
+      const tone = data.failed.length > 0 || data.smsFailed.length > 0 ? "warning" : "success";
+      setNotice({ tone: data.done.length === 0 ? "error" : tone, lines });
+      setTicked({ key, nos: new Set() });
+    } catch (err) {
+      // Not known whether it was saved: the list shows it. Sending it again does no harm.
+      if (isApiError(err) && (err.isNetwork || err.status >= 500 || err.code === ClientErrorCode.TIMEOUT)) {
+        setNotice({ tone: "error", lines: [adminErrorMessage(err), t.result.unsure] });
+        await refresh();
+        return;
+      }
+      throw err;
+    }
+    await refresh();
+  }
+
+  function printInvoices(orderNos: string[]) {
+    setNotice(null);
+    void invoices.print(orderNos);
+  }
+
+  async function exportCsv() {
+    if (exporting) return;
+    setExporting(true);
+    setNotice(null);
+    try {
+      const { page: _page, ...query } = toQuery(filters);
+      void _page;
+      await downloadFile("/admin/orders/export", `ar-mart-orders-${todayInDhaka()}.csv`, query);
+    } catch (err) {
+      setNotice({ tone: "error", lines: [adminErrorMessage(err)] });
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  function onAction(order: AdminOrderRow, action: RowAction) {
+    setNotice(null);
+    if (action === "invoice") printInvoices([order.orderNo]);
+    else setChanging({ action, orderNos: [order.orderNo], order });
+  }
 
   return (
     <>
@@ -104,8 +214,58 @@ export function Orders() {
           />
         </div>
 
-        <Filters filters={filters} zones={meta?.zones ?? []} moreOpen={moreOpen} onMore={() => setMoreOpen(!moreOpen)} onChange={setFilter} />
+        <Filters
+          filters={filters}
+          zones={meta?.zones ?? []}
+          moreOpen={moreOpen}
+          onMore={() => setMoreOpen(!moreOpen)}
+          onChange={setFilter}
+          exporting={exporting}
+          onExport={() => void exportCsv()}
+        />
         {moreOpen ? <MoreFilters filters={filters} onChange={setFilter} /> : null}
+
+        {selected.size > 0 ? (
+          <BulkBar count={selected.size}>
+            <Button
+              size="sm"
+              iconStart={<Check size={16} strokeWidth={2.25} aria-hidden="true" />}
+              onClick={() => setChanging({ action: "confirm", orderNos: [...selected], order: null })}
+            >
+              {t.bulk.confirm}
+            </Button>
+            {/* Comes with AM-118. */}
+            <Button size="sm" variant="outline" disabled title={en.admin.comingSoon.title} iconStart={<Truck size={16} strokeWidth={2} aria-hidden="true" />}>
+              {t.bulk.courier}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              aria-busy={invoices.busy}
+              iconStart={<Printer size={16} strokeWidth={2} aria-hidden="true" />}
+              onClick={() => printInvoices([...selected])}
+            >
+              {invoices.busy ? t.bulk.printing : t.bulk.print}
+            </Button>
+            <button
+              type="button"
+              onClick={() => setChanging({ action: "cancel", orderNos: [...selected], order: null })}
+              className="relative px-3 text-14 font-semibold text-red before:absolute before:-inset-y-3 before:inset-x-0 hover:underline"
+            >
+              {t.bulk.cancel}
+            </button>
+          </BulkBar>
+        ) : null}
+
+        {notice && !error ? (
+          <div ref={noticeRef} className="scroll-mt-20 border-t border-border p-4">
+            <Alert tone={notice.tone}>
+              {notice.lines.map((line, i) => (
+                <p key={i}>{line}</p>
+              ))}
+            </Alert>
+          </div>
+        ) : null}
 
         {error ? (
           <div className="border-t border-border p-4">
@@ -121,7 +281,7 @@ export function Orders() {
           <div aria-busy={waiting} className={cn("transition-opacity", waiting && "opacity-60")}>
             {rows.length > 0 ? (
               <>
-                <OrderRows rows={rows} />
+                <OrderRows rows={rows} selected={selected} onSelect={select} onAction={onAction} />
                 <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                   <p role="status" className="text-13 text-muted">
                     {t.showing((meta.page - 1) * meta.limit + 1, (meta.page - 1) * meta.limit + rows.length, meta.total)}
@@ -144,6 +304,18 @@ export function Orders() {
           </p>
         )}
       </section>
+
+      {changing ? (
+        <StatusDialog
+          action={changing.action}
+          orderNos={changing.orderNos}
+          onClose={() => setChanging(null)}
+          onConfirm={(choice) =>
+            changing.order ? changeOne(changing.order, changing.action, choice) : changeMany(changing.action, changing.orderNos, choice)
+          }
+        />
+      ) : null}
+      {invoices.view}
     </>
   );
 }
@@ -154,9 +326,11 @@ type FiltersProps = {
   moreOpen: boolean;
   onMore: () => void;
   onChange: (changes: Record<string, string | null>) => void;
+  exporting: boolean;
+  onExport: () => void;
 };
 
-function Filters({ filters: f, zones, moreOpen, onMore, onChange }: FiltersProps) {
+function Filters({ filters: f, zones, moreOpen, onMore, onChange, exporting, onExport }: FiltersProps) {
   const more = moreCount(f);
   const ownDays = Boolean(f.from || f.to);
   return (
@@ -206,9 +380,15 @@ function Filters({ filters: f, zones, moreOpen, onMore, onChange }: FiltersProps
           {t.more}
           {more > 0 ? <CountBadge count={more} /> : null}
         </button>
-        {/* The file comes with AM-112. */}
-        <Button variant="outline" size="sm" disabled title={en.admin.comingSoon.title} iconStart={<Download size={16} strokeWidth={2} aria-hidden="true" />}>
-          {t.export}
+        {/* The list as it is filtered now, every page of it. */}
+        <Button
+          variant="outline"
+          size="sm"
+          aria-busy={exporting}
+          onClick={onExport}
+          iconStart={<Download size={16} strokeWidth={2} aria-hidden="true" />}
+        >
+          {exporting ? t.exporting : t.export}
         </Button>
       </div>
     </div>
