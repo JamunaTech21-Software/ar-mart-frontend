@@ -1,4 +1,5 @@
-import type { OrderStatusCode } from "./order-types";
+import type { PaymentMethod } from "./checkout-types";
+import type { OrderStatusCode, PaymentStatus } from "./order-types";
 import type { PageMeta } from "./types";
 
 /** Areas of the admin panel. Only the owner has "settings" and "staff" (AM-84). */
@@ -190,6 +191,38 @@ export type AdminProductsMeta = PageMeta & { summary: { products: number; lowSto
 export type BulkProductsResult = {
   done: number[];
   failed: { id: number; nameEn: string | null; reason: "INCOMPLETE" | "NOT_FOUND"; missing: ProductMissing[] }[];
+};
+
+/** Tabs of the order list (PDF 13); "confirmed" holds packed orders too (AM-108). */
+export type AdminOrderTab = "all" | "pending" | "confirmed" | "shipped" | "delivered" | "cancelled" | "returned";
+
+/** A row of GET /admin/orders (AM-108). */
+export type AdminOrderRow = {
+  orderNo: string;
+  /** Card orders: when paid. */
+  receivedAt: string;
+  name: string;
+  phone: string;
+  thana: { nameBn: string; nameEn: string };
+  district: { nameBn: string; nameEn: string };
+  /** Different products. */
+  itemCount: number;
+  unitCount: number;
+  total: number;
+  paymentMethod: PaymentMethod;
+  paymentStatus: PaymentStatus;
+  status: OrderStatusCode;
+  nextStatuses: OrderStatusCode[];
+  canSendToCourier: boolean;
+  codDue: number;
+};
+
+export type AdminOrdersMeta = PageMeta & {
+  /** With the other filters applied. */
+  tabs: Record<AdminOrderTab, number>;
+  /** The whole shop, whatever the filters. */
+  summary: { newToday: number; awaitingConfirmation: number; toShip: number; cancelled7Days: number };
+  zones: { id: number; nameBn: string; nameEn: string }[];
 };
 
 /** POST /admin/products/import?check=true: what the file would change (AM-104). Rows as in Excel; the header is row 1. */
