@@ -15,6 +15,7 @@ import type { AdminOrderPage, AdminStatusChanged } from "@/lib/api/admin-types";
 import type { OrderStatusCode } from "@/lib/api/order-types";
 import { formatShortMoment, formatTaka } from "@/lib/format";
 import { CallDialog } from "./CallDialog";
+import { CourierCard } from "./CourierCard";
 import { CustomerCard, CustomerNote } from "./CustomerCard";
 import { OrderItemsCard } from "./OrderItemsCard";
 import { OrderTimeline } from "./OrderTimeline";
@@ -27,7 +28,7 @@ const t = en.admin.order;
 type Notice = { tone: AlertTone; lines: string[] };
 type Failure = { text: string; notFound: boolean };
 
-/** Order page (PDF 14, AM-115, AM-116). The courier card comes with AM-118. */
+/** Order page (PDF 14, AM-115, AM-116, AM-118). */
 export function OrderPage() {
   const orderNo = decodeURIComponent(usePathname().split("/").pop() ?? "");
   const [page, setPage] = useState<AdminOrderPage | null>(null);
@@ -191,6 +192,15 @@ export function OrderPage() {
         <div className="flex flex-col gap-5 xl:col-start-2 xl:row-span-2 xl:row-start-1">
           <UpdateStatus key={order.status} page={page} onSave={(next) => change(order.status, next)} />
           <CustomerCard page={page} />
+          <CourierCard
+            key={`${order.status}-${page.consignment.saved?.trackingCode ?? ""}`}
+            page={page}
+            onPage={showPage}
+            onReload={async () => {
+              setNotice({ tone: "warning", lines: [t.changedMeanwhile] });
+              await load();
+            }}
+          />
           <CustomerNote note={order.note} />
         </div>
         <OrderTimeline
