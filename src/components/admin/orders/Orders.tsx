@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Download, Filter, Plus, Printer, Truck } from "lucide-react";
 import { Alert, Button, Checkbox, CountBadge, Pagination, SegmentedControl, Select, TextInput, type AlertTone } from "@/components/ui";
 import { en } from "@/i18n/en";
+import { showSuccess } from "@/lib/notice";
 import { loadAdminCounts } from "@/lib/admin-counts";
 import { adminErrorMessage } from "@/lib/admin-session";
 import { api, ClientErrorCode, isApiError } from "@/lib/api";
@@ -46,7 +47,12 @@ export function Orders() {
   const [moreOpen, setMoreOpen] = useState(() => moreCount(filters) > 0);
   const request = useRef<AbortController | null>(null);
   const [ticked, setTicked] = useState<{ key: string; nos: ReadonlySet<string> }>({ key: "", nos: new Set() });
-  const [notice, setNotice] = useState<Notice | null>(null);
+  const [notice, setInline] = useState<Notice | null>(null);
+  /** A success goes to the message at the top right (PDF 32); problems stay on the page. */
+  function setNotice(next: Notice | null) {
+    setInline(next?.tone === "success" ? null : next);
+    if (next?.tone === "success") showSuccess(next.lines.join(" "));
+  }
   const noticeRef = useRef<HTMLDivElement>(null);
   const [changing, setChanging] = useState<Changing | null>(null);
   const [exporting, setExporting] = useState(false);

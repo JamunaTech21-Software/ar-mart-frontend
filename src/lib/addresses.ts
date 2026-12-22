@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, userMessage } from "@/lib/api";
 import type { Address } from "@/lib/api/address-types";
+import { en } from "@/i18n/en";
+import { showSuccess } from "@/lib/notice";
 
 /** The customer's saved addresses (AM-45). `addresses` is null until they have loaded; guests have none to load. */
 export function useAddresses(enabled = true) {
@@ -33,6 +35,7 @@ export function useAddresses(enabled = true) {
     setAddresses((list) => list && list.map((a) => ({ ...a, isDefault: a.id === id })));
     try {
       await api.post(`/me/addresses/${id}/default`);
+      showSuccess(en.notices.addressDefault);
     } catch (err) {
       setAddresses(before);
       setError(userMessage(err));

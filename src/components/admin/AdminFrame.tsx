@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { NoticeBar } from "@/components/layout/NoticeBar";
 import { en } from "@/i18n/en";
 import { useAdminSession } from "@/lib/admin-session";
 import { AdminMessage } from "./AdminMessage";
@@ -27,6 +28,7 @@ export function AdminFrame({ children }: { children: ReactNode }) {
       <main className="px-(--gutter) py-6 lg:px-7 lg:pt-6 lg:pb-10">
         {item && !mayUse(admin, item) ? <AdminMessage {...en.admin.noAccess} /> : children}
       </main>
+      <NoticeBar place="admin" />
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { en } from "@/i18n/en";
 import { nextPath } from "@/lib/auth";
 import { EmailForm } from "./EmailForm";
 import { PhoneForm } from "./PhoneForm";
+import { flashSuccess } from "@/lib/notice";
 
 const t = en.auth;
 
@@ -22,7 +23,8 @@ export function SignInCard() {
   const [mode, setMode] = useState<Mode>("login");
   const [method, setMethod] = useState<"phone" | "email">("phone");
 
-  function signedIn() {
+  function signedIn(isNew: boolean) {
+    flashSuccess(isNew ? en.notices.registered : en.notices.signedIn);
     // A full page load, so nothing that was remembered for the guest is shown to the customer.
     window.location.replace(nextPath(window.location.search, window.location.origin));
   }

@@ -32,6 +32,7 @@ import {
 } from "./product-values";
 import { RichTextEditor } from "./RichTextEditor";
 import { TagInput } from "./TagInput";
+import { showSuccess } from "@/lib/notice";
 
 const t = en.admin.products.form;
 const LANGUAGES = [
@@ -143,7 +144,8 @@ export function ProductForm({ product, categories, brands, onBrandAdded, onSaved
       await release();
       setValues(valuesOf(data));
       setVersion((n) => n + 1);
-      setNotice({ kind: "saved", text: product ? t.saved : t.added });
+      setNotice(null);
+      showSuccess(product ? t.saved : t.added);
       onSaved(data);
       showInShop();
       return data;
@@ -178,6 +180,7 @@ export function ProductForm({ product, categories, brands, onBrandAdded, onSaved
   async function remove(id: number) {
     await api.delete(`/admin/products/${id}`);
     showInShop();
+    showSuccess(en.notices.admin.productDeleted);
     await release();
     router.replace(routes.adminProducts);
   }

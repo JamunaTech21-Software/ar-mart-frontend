@@ -3,18 +3,22 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, Printer } from "lucide-react";
+import { Banknote, Check, Printer } from "lucide-react";
 import { Alert, Button, ButtonLink, type AlertTone } from "@/components/ui";
 import { routes } from "@/config/store";
 import { en } from "@/i18n/en";
+import { showSuccess } from "@/lib/notice";
 import { loadAdminCounts } from "@/lib/admin-counts";
 import { adminErrorMessage } from "@/lib/admin-session";
 import { api, isApiError } from "@/lib/api";
 import type { AdminOrderPage, AdminStatusChanged } from "@/lib/api/admin-types";
 import type { OrderStatusCode } from "@/lib/api/order-types";
-import { formatShortMoment } from "@/lib/format";
+import { formatShortMoment, formatTaka } from "@/lib/format";
+import { CallDialog } from "./CallDialog";
 import { CustomerCard, CustomerNote } from "./CustomerCard";
 import { OrderItemsCard } from "./OrderItemsCard";
+import { OrderTimeline } from "./OrderTimeline";
+import { RefundDialog } from "./RefundDialog";
 import { StatusDialog, type StatusAction } from "./StatusDialog";
 import { UpdateStatus, type StatusChange } from "./UpdateStatus";
 import { useInvoices } from "./useInvoices";
@@ -23,13 +27,19 @@ const t = en.admin.order;
 type Notice = { tone: AlertTone; lines: string[] };
 type Failure = { text: string; notFound: boolean };
 
-/** Order page (PDF 14, AM-115). The courier card comes with AM-118, the timeline with AM-116. */
+/** Order page (PDF 14, AM-115, AM-116). The courier card comes with AM-118. */
 export function OrderPage() {
   const orderNo = decodeURIComponent(usePathname().split("/").pop() ?? "");
   const [page, setPage] = useState<AdminOrderPage | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
-  const [notice, setNotice] = useState<Notice | null>(null);
+  const [notice, setInline] = useState<Notice | null>(null);
+  /** A success goes to the message at the top right (PDF 32); problems stay on the page. */
+  function setNotice(next: Notice | null) {
+    setInline(next?.tone === "success" ? null : next);
+    if (next?.tone === "success") showSuccess(next.lines.join(" "));
+  }
   const [asking, setAsking] = useState<StatusAction | null>(null);
+  const [dialog, setDialog] = useState<"call" | "refund" | null>(null);
   const noticeRef = useRef<HTMLDivElement>(null);
   const request = useRef<AbortController | null>(null);
   const invoices = useInvoices((err) => setNotice({ tone: "error", lines: [adminErrorMessage(err)] }));
@@ -76,6 +86,15 @@ export function OrderPage() {
     await load();
   }
 
+  /** After a call or a refund the server sends the whole page back. */
+  function showPage(next: AdminOrderPage, lines: string[], tone: AlertTone = "success") {
+    request.current?.abort();
+    setPage(next);
+    setFailure(null);
+    setNotice({ tone, lines });
+    void loadAdminCounts();
+  }
+
   if (failure && !page) {
     return (
       <>
@@ -105,6 +124,7 @@ export function OrderPage() {
   const { order } = page;
   const canConfirm = page.nextStatuses.includes("CONFIRMED");
   const canCancel = page.nextStatuses.includes("CANCELLED");
+  const refund = page.payment.refund;
 
   return (
     <>
@@ -135,6 +155,16 @@ export function OrderPage() {
           >
             {t.invoice}
           </Button>
+          {refund ? (
+            <Button
+              variant="outline"
+              size="sm"
+              iconStart={<Banknote size={16} strokeWidth={2} aria-hidden="true" />}
+              onClick={() => setDialog("refund")}
+            >
+              {t.refund.button(formatTaka(refund.amount))}
+            </Button>
+          ) : null}
           {canCancel ? (
             <Button variant="dangerOutline" size="sm" onClick={() => setAsking("cancel")}>
               {t.cancel}
@@ -163,7 +193,43 @@ export function OrderPage() {
           <CustomerCard page={page} />
           <CustomerNote note={order.note} />
         </div>
+        <OrderTimeline
+          page={page}
+          onPage={(next) => {
+            request.current?.abort();
+            setPage(next);
+            setNotice(null);
+          }}
+          onLogCall={() => setDialog("call")}
+          className="xl:col-start-1 xl:row-start-2"
+        />
       </div>
+      {dialog === "call" ? (
+        <CallDialog
+          page={page}
+          onClose={() => setDialog(null)}
+          onLogged={(next, smsFailed, confirmed) =>
+            showPage(
+              next,
+              [confirmed ? t.call.loggedAndConfirmed : t.call.logged, ...(smsFailed ? [t.smsFailed] : [])],
+              smsFailed ? "warning" : "success",
+            )
+          }
+          onConflict={() => {
+            setNotice({ tone: "warning", lines: [t.call.conflict] });
+            void load();
+          }}
+        />
+      ) : null}
+      {dialog === "refund" && refund ? (
+        <RefundDialog
+          page={page}
+          refund={refund}
+          onClose={() => setDialog(null)}
+          onRefunded={(next) => showPage(next, [t.refund.done(formatTaka(refund.amount))])}
+          onReload={load}
+        />
+      ) : null}
 
       {asking ? (
         <StatusDialog

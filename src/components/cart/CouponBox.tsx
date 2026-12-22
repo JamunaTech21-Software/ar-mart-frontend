@@ -6,6 +6,7 @@ import { Alert, Button } from "@/components/ui";
 import { en } from "@/i18n/en";
 import { userMessage } from "@/lib/api";
 import { applyCoupon, removeCoupon, useCart } from "@/lib/cart";
+import { showSuccess } from "@/lib/notice";
 
 const t = en.cart;
 
@@ -71,7 +72,12 @@ export function CouponBox() {
             <button
               type="button"
               aria-label={t.removeCoupon(coupon.code)}
-              onClick={() => void run(removeCoupon)}
+              onClick={() =>
+                void run(async () => {
+                  await removeCoupon();
+                  showSuccess(en.notices.couponRemoved(coupon.code));
+                })
+              }
               className="relative shrink-0 rounded-xs text-14 font-semibold before:absolute before:-inset-x-2 before:-inset-y-3 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               {t.removeShort}

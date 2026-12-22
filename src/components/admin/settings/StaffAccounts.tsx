@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Pencil, Plus } from "lucide-react";
 import { Alert, Button, IconButton, Modal, ProductBadge, Toggle } from "@/components/ui";
 import { en } from "@/i18n/en";
+import { showSuccess } from "@/lib/notice";
 import { adminErrorMessage, loadAdminSession, useAdminSession } from "@/lib/admin-session";
 import { api } from "@/lib/api";
 import type { Staff, StaffPasswordLink } from "@/lib/api/admin-types";
@@ -67,6 +68,7 @@ function StaffList() {
   async function setActive(person: Staff, isActive: boolean) {
     const { data } = await api.patch<Staff>(`/admin/staff/${person.id}`, { isActive });
     saved(data);
+    showSuccess((isActive ? en.notices.admin.staffOn : en.notices.admin.staffOff)(data.name));
   }
 
   async function run(person: Staff, action: () => Promise<void>) {
@@ -237,6 +239,7 @@ function StaffList() {
           onClose={() => setDialog(null)}
           onSaved={(next) => {
             saved(next);
+            showSuccess(en.notices.admin.staffSaved(next.name));
             setDialog(null);
           }}
           onLink={(name, link, created) => {

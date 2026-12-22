@@ -26,7 +26,7 @@ export function UpdateStatus({ page, onSave }: UpdateStatusProps) {
   const options = page.nextStatuses;
   const [status, setStatus] = useState<OrderStatusCode | "">(options[0] ?? "");
   const [sendSms, setSendSms] = useState(true);
-  const [restock, setRestock] = useState(true);
+  const [restock, setRestock] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [askReason, setAskReason] = useState(false);

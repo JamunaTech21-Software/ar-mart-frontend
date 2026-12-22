@@ -12,7 +12,7 @@ const t = en.auth;
 type Errors = { name?: string; email?: string; password?: string; form?: string };
 
 /** Sign in or register with email and password: the second option of PDF 08, in the same style. */
-export function EmailForm({ mode, onSignedIn }: { mode: "login" | "register"; onSignedIn: () => void }) {
+export function EmailForm({ mode, onSignedIn }: { mode: "login" | "register"; onSignedIn: (isNew: boolean) => void }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -33,11 +33,11 @@ export function EmailForm({ mode, onSignedIn }: { mode: "login" | "register"; on
     if (found.name || found.email || found.password) return;
     setBusy(true);
     try {
-      await (register
+      const { data } = await (register
         ? registerWithEmail({ name: name.trim(), email: address, password })
         : signInWithEmail({ email: address, password }));
       // Stays busy: the next page is opening.
-      onSignedIn();
+      onSignedIn(data.isNewCustomer);
     } catch (err) {
       setErrors({ form: authErrorMessage(err) });
       setBusy(false);
