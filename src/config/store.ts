@@ -41,7 +41,7 @@ export const routes = {
   adminOrderNew: "/admin/orders/new",
   adminOrder: (orderNo: string) => `/admin/orders/${encodeURIComponent(orderNo)}`,
   adminCustomers: "/admin/customers",
-  adminCustomer: (id: number) => `/admin/customers/${id}`,
+  adminCustomer: (phone: string) => `/admin/customers/${encodeURIComponent(phone)}`,
   adminCoupons: "/admin/coupons",
   adminProducts: "/admin/products",
   adminProductNew: "/admin/products/new",

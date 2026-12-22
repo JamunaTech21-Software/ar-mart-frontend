@@ -356,3 +356,174 @@ export type AdminManualQuote = { zone: DeliveryZone | null; cart: Cart };
 
 /** POST /admin/orders */
 export type AdminManualOrderCreated = { order: AdminOrderPage; sms: "SENT" | "FAILED" | "NONE" };
+
+export type AdminCustomerSegment = "NEW" | "REPEAT" | "VIP" | "RETURNS";
+
+/** GET /admin/customers (AM-125): one row per phone number. Name and district are of the last order. */
+export type AdminCustomerRow = {
+  phone: string;
+  name: string;
+  email: string | null;
+  district: { id: number; nameBn: string; nameEn: string };
+  /** Not cancelled. */
+  orders: number;
+  /** Delivered orders, Taka. */
+  totalSpent: number;
+  returned: number;
+  firstOrderAt: string;
+  lastOrderAt: string;
+  segment: AdminCustomerSegment;
+  hasAccount: boolean;
+  blocked: boolean;
+};
+
+export type AdminCustomersMeta = PageMeta & {
+  /** The four cards; the same for every filter. */
+  kpis: { totalCustomers: number; newThisMonth: number; repeatRate: number; averageOrderValue: number };
+};
+
+/** POST /admin/customers/sms (AM-127). */
+export type AdminCustomerSmsResult = { recipients: number; sent: number; failed: number; skipped: number; parts: number };
+
+type AdminPlace = { id: number; nameBn: string; nameEn: string };
+
+/** GET /admin/customers/{phone} (AM-126). */
+export type AdminCustomerPage = {
+  customer: AdminCustomerRow;
+  /** Delivered orders, Taka. */
+  averageOrderValue: number;
+  lastAddress: { division: AdminPlace; district: AdminPlace; thana: AdminPlace; addressLine: string };
+  /** null: a guest only, so there is nothing to block. */
+  account: {
+    id: number;
+    name: string;
+    email: string | null;
+    status: "ACTIVE" | "BLOCKED";
+    createdAt: string;
+    lastLoginAt: string | null;
+    statusChangedAt: string | null;
+    /** Staff name. */
+    statusChangedBy: string | null;
+    addresses: {
+      id: number;
+      label: string;
+      recipientName: string;
+      phone: string;
+      division: AdminPlace;
+      district: AdminPlace;
+      thana: AdminPlace;
+      addressLine: string;
+      isDefault: boolean;
+    }[];
+  } | null;
+  /** Newest first, at most 200. */
+  orders: AdminOrderRow[];
+  /** All orders, cancelled ones too. */
+  orderCount: number;
+};
+
+export type AdminOfferStatus = "ACTIVE" | "SCHEDULED" | "EXPIRED" | "USED_UP" | "OFF";
+export type AdminOfferTab = "all" | "active" | "scheduled" | "expired";
+
+/** GET /admin/coupons (AM-130): coupons and flash sales in one list. */
+export type AdminOfferRow = {
+  kind: "COUPON" | "FLASH_SALE";
+  /** Coupon id or flash sale id. */
+  id: number;
+  /** Coupon code, or the flash sale title. */
+  code: string;
+  type: "PERCENT" | "FIXED" | "FREE_DELIVERY" | "FLASH_SALE";
+  /** PERCENT and FLASH_SALE (largest cut): percent; FIXED: Taka. */
+  amount: number;
+  minOrder: number | null;
+  used: number;
+  /** null: no limit. */
+  limit: number | null;
+  startsAt: string | null;
+  endsAt: string | null;
+  status: AdminOfferStatus;
+};
+
+export type AdminOffersMeta = PageMeta & { tabs: Record<AdminOfferTab, number> };
+
+export type AdminCouponScope = "ALL" | "CATEGORIES" | "PRODUCTS";
+export type AdminCouponType = "PERCENT" | "FIXED" | "FREE_DELIVERY";
+
+/** GET /admin/coupons/{id} */
+export type AdminCoupon = {
+  id: number;
+  code: string;
+  type: AdminCouponType;
+  amount: number;
+  minOrder: number;
+  startsAt: string | null;
+  endsAt: string | null;
+  usageLimit: number | null;
+  usedCount: number;
+  scope: AdminCouponScope;
+  categories: { id: number; nameBn: string; nameEn: string }[];
+  products: { id: number; nameBn: string; nameEn: string }[];
+  isActive: boolean;
+  status: AdminOfferStatus;
+  /** Used already: code and type cannot change. */
+  locked: boolean;
+};
+
+/** GET /admin/flash-sales/{id} (AM-131). */
+export type AdminFlashSale = {
+  id: number;
+  titleBn: string | null;
+  titleEn: string | null;
+  startsAt: string;
+  endsAt: string;
+  isActive: boolean;
+  status: AdminOfferStatus;
+  items: {
+    variantId: number;
+    productId: number;
+    nameBn: string;
+    nameEn: string;
+    labelBn: string;
+    labelEn: string;
+    sku: string;
+    /** Normal price, Taka. */
+    price: number;
+    salePrice: number;
+    units: number;
+    sold: number;
+  }[];
+};
+
+/** Banners & content (PDF 20, AM-135). */
+export type AdminSlideStatus = "ACTIVE" | "SCHEDULED" | "ENDED" | "OFF";
+export type AdminHeroSlide = {
+  id: number;
+  headlineBn: string;
+  headlineEn: string;
+  subtitleBn: string | null;
+  subtitleEn: string | null;
+  ctaLabelBn: string | null;
+  ctaLabelEn: string | null;
+  linkUrl: string | null;
+  desktopImagePath: string;
+  desktopImageUrl: string;
+  mobileImagePath: string;
+  mobileImageUrl: string;
+  startsAt: string | null;
+  endsAt: string | null;
+  isActive: boolean;
+  status: AdminSlideStatus;
+  sortOrder: number;
+};
+export type AdminHomeSectionKey =
+  | "HERO"
+  | "TRUST_STRIP"
+  | "CATEGORIES"
+  | "FLASH_SALE"
+  | "BEST_SELLERS"
+  | "BRAND_BANNER"
+  | "COMBO_OFFERS"
+  | "JUST_FOR_YOU"
+  | "TESTIMONIALS";
+export type AdminHomeSection = { key: AdminHomeSectionKey; enabled: boolean };
+export type AdminAnnouncement = { textBn: string | null; textEn: string | null; isActive: boolean };

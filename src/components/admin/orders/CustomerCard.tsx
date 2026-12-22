@@ -9,7 +9,7 @@ import { initials } from "./OrderRows";
 
 const t = en.admin.order.customer;
 
-/** Who ordered (PDF 14). "Profile" lists the orders of this phone number until the customer pages exist. */
+/** Who ordered (PDF 14). "Profile" opens the customer page (AM-129). */
 export function CustomerCard({ page }: { page: AdminOrderPage }) {
   const { order, customer } = page;
   const { address } = order;
@@ -18,7 +18,7 @@ export function CustomerCard({ page }: { page: AdminOrderPage }) {
       title={t.title}
       action={
         <Link
-          href={`${routes.adminOrders}?q=${encodeURIComponent(order.phone)}`}
+          href={routes.adminCustomer(order.phone)}
           aria-label={t.profileOf(order.name)}
           className="relative inline-flex items-center gap-0.5 text-14 font-medium text-primary before:absolute before:-inset-3 hover:underline"
         >
