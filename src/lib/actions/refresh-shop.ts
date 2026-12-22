@@ -10,7 +10,7 @@ import { SHELL_TAGS } from "@/lib/data/shell";
 const ADMIN_COOKIE = "am_admin_access";
 
 /**
- * After staff changed categories or products: the shop drops its saved copy, so visitors see the change at
+ * After staff changed categories, products or the home page content: the shop drops its saved copy, so visitors see the change at
  * once and not only after an hour. Anybody can call a server action, so the staff login is checked first.
  * Never throws: the change itself is saved already, and the copy runs out by itself.
  */
@@ -22,5 +22,5 @@ export async function refreshShop(): Promise<void> {
   } catch {
     return;
   }
-  for (const tag of [SHELL_TAGS.categories, HOME_TAG, PRODUCTS_TAG]) updateTag(tag);
+  for (const tag of [SHELL_TAGS.categories, SHELL_TAGS.storeInfo, HOME_TAG, PRODUCTS_TAG]) updateTag(tag);
 }

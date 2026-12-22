@@ -6,7 +6,7 @@ import type { StoredFile } from "@/lib/api/admin-types";
 
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 /** Limits of the API (MAX_UPLOAD_MB; product images have their own). */
-const MAX_MB = { categories: 10, products: 5, content: 10 } as const;
+const MAX_MB = { categories: 10, products: 5, banners: 10, content: 10 } as const;
 export type UploadFolder = keyof typeof MAX_MB;
 
 /** What is wrong with a chosen file, before it is sent; null = fine. The API checks the content again. */

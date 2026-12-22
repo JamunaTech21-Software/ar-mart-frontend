@@ -1,7 +1,7 @@
 export { Button, ButtonLink, buttonClasses, type ButtonVariant, type ButtonSize, type ButtonProps } from "./Button";
 export { IconButton, CountBadge } from "./IconButton";
 export { ProductBadge, StatusPill, Chip, type ProductBadgeKind, type OrderStatus } from "./Badge";
-export { Field, TextInput, PasswordInput, PhoneInput, MoneyInput, CodInput, Select, Textarea, Checkbox, Toggle } from "./FormField";
+export { Field, TextInput, PasswordInput, PhoneInput, MoneyInput, PercentInput, CodInput, Select, Textarea, Checkbox, Toggle } from "./FormField";
 export { BannerCurves } from "./BannerCurves";
 export { OptionCard } from "./OptionCard";
 export { QuantityStepper } from "./QuantityStepper";

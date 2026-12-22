@@ -179,6 +179,11 @@ export function MoneyInput(props: TextInputProps) {
   );
 }
 
+/** Percent, with the box of the money field (PDF 19 "Amount" when the type is Percent). */
+export function PercentInput(props: TextInputProps) {
+  return <PrefixInput inputMode="numeric" autoComplete="off" prefixText="%" prefixClass="w-[34px]" {...props} />;
+}
+
 /** COD amount with the two-line "COD ৳" box in front (PDF 14). */
 export function CodInput(props: TextInputProps) {
   return (

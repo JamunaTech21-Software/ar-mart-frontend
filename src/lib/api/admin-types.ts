@@ -421,3 +421,109 @@ export type AdminCustomerPage = {
   /** All orders, cancelled ones too. */
   orderCount: number;
 };
+
+export type AdminOfferStatus = "ACTIVE" | "SCHEDULED" | "EXPIRED" | "USED_UP" | "OFF";
+export type AdminOfferTab = "all" | "active" | "scheduled" | "expired";
+
+/** GET /admin/coupons (AM-130): coupons and flash sales in one list. */
+export type AdminOfferRow = {
+  kind: "COUPON" | "FLASH_SALE";
+  /** Coupon id or flash sale id. */
+  id: number;
+  /** Coupon code, or the flash sale title. */
+  code: string;
+  type: "PERCENT" | "FIXED" | "FREE_DELIVERY" | "FLASH_SALE";
+  /** PERCENT and FLASH_SALE (largest cut): percent; FIXED: Taka. */
+  amount: number;
+  minOrder: number | null;
+  used: number;
+  /** null: no limit. */
+  limit: number | null;
+  startsAt: string | null;
+  endsAt: string | null;
+  status: AdminOfferStatus;
+};
+
+export type AdminOffersMeta = PageMeta & { tabs: Record<AdminOfferTab, number> };
+
+export type AdminCouponScope = "ALL" | "CATEGORIES" | "PRODUCTS";
+export type AdminCouponType = "PERCENT" | "FIXED" | "FREE_DELIVERY";
+
+/** GET /admin/coupons/{id} */
+export type AdminCoupon = {
+  id: number;
+  code: string;
+  type: AdminCouponType;
+  amount: number;
+  minOrder: number;
+  startsAt: string | null;
+  endsAt: string | null;
+  usageLimit: number | null;
+  usedCount: number;
+  scope: AdminCouponScope;
+  categories: { id: number; nameBn: string; nameEn: string }[];
+  products: { id: number; nameBn: string; nameEn: string }[];
+  isActive: boolean;
+  status: AdminOfferStatus;
+  /** Used already: code and type cannot change. */
+  locked: boolean;
+};
+
+/** GET /admin/flash-sales/{id} (AM-131). */
+export type AdminFlashSale = {
+  id: number;
+  titleBn: string | null;
+  titleEn: string | null;
+  startsAt: string;
+  endsAt: string;
+  isActive: boolean;
+  status: AdminOfferStatus;
+  items: {
+    variantId: number;
+    productId: number;
+    nameBn: string;
+    nameEn: string;
+    labelBn: string;
+    labelEn: string;
+    sku: string;
+    /** Normal price, Taka. */
+    price: number;
+    salePrice: number;
+    units: number;
+    sold: number;
+  }[];
+};
+
+/** Banners & content (PDF 20, AM-135). */
+export type AdminSlideStatus = "ACTIVE" | "SCHEDULED" | "ENDED" | "OFF";
+export type AdminHeroSlide = {
+  id: number;
+  headlineBn: string;
+  headlineEn: string;
+  subtitleBn: string | null;
+  subtitleEn: string | null;
+  ctaLabelBn: string | null;
+  ctaLabelEn: string | null;
+  linkUrl: string | null;
+  desktopImagePath: string;
+  desktopImageUrl: string;
+  mobileImagePath: string;
+  mobileImageUrl: string;
+  startsAt: string | null;
+  endsAt: string | null;
+  isActive: boolean;
+  status: AdminSlideStatus;
+  sortOrder: number;
+};
+export type AdminHomeSectionKey =
+  | "HERO"
+  | "TRUST_STRIP"
+  | "CATEGORIES"
+  | "FLASH_SALE"
+  | "BEST_SELLERS"
+  | "BRAND_BANNER"
+  | "COMBO_OFFERS"
+  | "JUST_FOR_YOU"
+  | "TESTIMONIALS";
+export type AdminHomeSection = { key: AdminHomeSectionKey; enabled: boolean };
+export type AdminAnnouncement = { textBn: string | null; textEn: string | null; isActive: boolean };
