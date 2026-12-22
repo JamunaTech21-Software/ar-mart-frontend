@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { Heart, House, LayoutGrid, ShoppingCart, User } from "lucide-react";
 import { CountBadge } from "@/components/ui";
@@ -9,6 +8,7 @@ import { cn } from "@/lib/cn";
 import { en } from "@/i18n/en";
 import { routes } from "@/config/store";
 import { useCart } from "@/lib/cart";
+import { WithPathname } from "./WithPathname";
 
 /**
  * Bottom tab bar for phones and tablets (PDF 10): Home, Categories, raised Cart,
@@ -17,8 +17,11 @@ import { useCart } from "@/lib/cart";
 const t = en.shell.tabs;
 
 export function MobileTabBar() {
+  return <WithPathname>{(pathname) => <MobileTabBarView pathname={pathname} />}</WithPathname>;
+}
+
+function MobileTabBarView({ pathname }: { pathname: string }) {
   const cartCount = useCart().cart?.itemCount ?? 0;
-  const pathname = usePathname();
   const isActive = (href: string) =>
     href === routes.home ? pathname === "/" : pathname.startsWith(href.replace(/#.*$/, "")) && href !== routes.categoriesSection;
 

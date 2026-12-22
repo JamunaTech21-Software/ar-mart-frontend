@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Trash2 } from "lucide-react";
-import { Alert, Button, Checkbox, SegmentedControl, Select, Textarea, TextInput, Toggle } from "@/components/ui";
+import { Alert, Button, Checkbox, Modal, SegmentedControl, Select, Textarea, TextInput, Toggle } from "@/components/ui";
 import { routes } from "@/config/store";
 import { en } from "@/i18n/en";
 import { adminErrorMessage } from "@/lib/admin-session";
@@ -14,8 +15,21 @@ import { showInShop } from "@/lib/show-in-shop";
 import { AdminCard } from "../AdminCard";
 import { useLeaveGuard } from "../LeaveGuard";
 import { BrandSelect } from "./BrandSelect";
+import { DeleteProducts } from "./DeleteProducts";
 import { ProductImages } from "./ProductImages";
-import { requestBody, slugify, valuesOf, type ProductValues } from "./product-values";
+import { ProductPricing } from "./ProductPricing";
+import { ProductSizes } from "./ProductSizes";
+import {
+  requestBody,
+  SIZE_FIELDS,
+  sizeErrorKey,
+  sizeErrors,
+  slugify,
+  valuesOf,
+  type FormSize,
+  type ProductValues,
+  type SizeField,
+} from "./product-values";
 import { RichTextEditor } from "./RichTextEditor";
 import { TagInput } from "./TagInput";
 
@@ -26,7 +40,7 @@ const LANGUAGES = [
 ] as const;
 type Language = (typeof LANGUAGES)[number]["id"];
 const BADGES = ["newArrival", "bestSeller", "hotDeal", "pureNatural"] as const;
-const FIELDS = ["nameBn", "nameEn", "slug", "categoryId", "brandId", "tags"];
+const FIELDS = ["nameBn", "nameEn", "slug", "categoryId", "brandId", "tags", "metaTitle", "metaDescription"];
 const TEXTS = ["description", "shortDescription", "usage"] as const;
 
 type Notice =
@@ -48,8 +62,9 @@ type ProductFormProps = {
 /** API messages for a field start in lower case ("is already used by another product"). */
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-/** Add / edit product, part 1: texts, images, status, organize and badges (PDF 16, AM-102). */
+/** Add / edit product (PDF 16, AM-102 and AM-103). Everything is saved in one request. */
 export function ProductForm({ product, categories, brands, onBrandAdded, onSaved, onReload }: ProductFormProps) {
+  const router = useRouter();
   const saved = useMemo(() => valuesOf(product), [product]);
   const [values, setValues] = useState(saved);
   /** The address follows the English name until somebody types one; only for a new product. */
@@ -61,6 +76,9 @@ export function ProductForm({ product, categories, brands, onBrandAdded, onSaved
   const [notice, setNotice] = useState<Notice | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState<Record<string, boolean>>({});
+  /** Goes up when the first wrong field should get the focus. */
+  const [wrongCount, setWrongCount] = useState(0);
+  const [dialog, setDialog] = useState<"delete" | "preview" | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const noticeRef = useRef<HTMLDivElement>(null);
 
@@ -76,19 +94,44 @@ export function ProductForm({ product, categories, brands, onBrandAdded, onSaved
     if (notice) noticeRef.current?.focus();
   }, [notice]);
 
+  // After the messages are on the page and the form can be used again: while saving, nothing takes the focus.
+  useEffect(() => {
+    if (wrongCount > 0 && formRef.current) focusFirstError(formRef.current);
+  }, [wrongCount]);
+
   const set = <K extends keyof ProductValues>(key: K, value: ProductValues[K]) =>
     setValues((now) => ({ ...now, [key]: value }));
   const setBusy = (part: string) => (busy: boolean) => setUploading((now) => ({ ...now, [part]: busy }));
 
-  async function save(status = values.status) {
-    if (saving) return;
+  /** `checked`: the messages of this size are out of date. */
+  function setSizes(change: (sizes: FormSize[]) => FormSize[], checked?: string) {
+    setValues((now) => ({ ...now, sizes: change(now.sizes) }));
+    if (!checked) return;
+    const old = (name: string) => name === "sizes" || name.startsWith(`sizes.${checked}.`);
+    setErrors((now) => Object.fromEntries(Object.entries(now).filter(([name]) => !old(name))));
+  }
+
+  /** The saved product, or null when it could not be saved: the page then says why. */
+  async function save(status = values.status): Promise<AdminProduct | null> {
+    if (saving) return null;
     setNotice(null);
-    if (waiting) return setNotice({ kind: "error", text: t.waitForImages });
+    if (waiting) {
+      setNotice({ kind: "error", text: t.waitForImages });
+      return null;
+    }
     const found: Record<string, string> = {};
     if (!values.nameBn.trim()) found.nameBn = t.errors.nameBn;
     if (values.categoryId === null) found.categoryId = t.errors.category;
+    for (const size of values.sizes) {
+      for (const [field, message] of Object.entries(sizeErrors(size))) {
+        found[sizeErrorKey(size.key, field as SizeField)] = message;
+      }
+    }
     setErrors(found);
-    if (Object.keys(found).length > 0) return showErrors();
+    if (Object.keys(found).length > 0) {
+      showErrors();
+      return null;
+    }
 
     setSaving(true);
     try {
@@ -103,16 +146,43 @@ export function ProductForm({ product, categories, brands, onBrandAdded, onSaved
       setNotice({ kind: "saved", text: product ? t.saved : t.added });
       onSaved(data);
       showInShop();
+      return data;
     } catch (err) {
       showFailure(err);
+      return null;
     } finally {
       setSaving(false);
     }
   }
 
-  function showErrors() {
-    if (formRef.current) focusFirstError(formRef.current);
+  /** The preview shows what is saved, so changes are saved first. */
+  function preview() {
+    if (saving) return;
+    if (values.sizes.length === 0) return setNotice({ kind: "error", text: t.previewNeedsSize });
+    if (product && !dirty) return void window.open(routes.adminProductPreview(product.id), "_blank");
+    // Shoppers would see the changes, or lose the product: not without asking.
+    if (values.status === "PUBLISHED" || product?.status === "PUBLISHED") return setDialog("preview");
+    void saveAndPreview();
   }
+
+  async function saveAndPreview() {
+    setDialog(null);
+    // Browsers open a new tab only during the click, not after waiting for the answer.
+    const tab = window.open("", "_blank");
+    const data = await save();
+    if (!data) return tab?.close();
+    if (tab) tab.location.href = routes.adminProductPreview(data.id);
+    else window.location.assign(routes.adminProductPreview(data.id));
+  }
+
+  async function remove(id: number) {
+    await api.delete(`/admin/products/${id}`);
+    showInShop();
+    await release();
+    router.replace(routes.adminProducts);
+  }
+
+  const showErrors = () => setWrongCount((n) => n + 1);
 
   function showFailure(err: unknown) {
     const missing = isApiError(err) ? (err.details as { missing?: ProductMissing[] } | undefined)?.missing : undefined;
@@ -123,11 +193,14 @@ export function ProductForm({ product, categories, brands, onBrandAdded, onSaved
     const others: string[] = [];
     for (const [path, message] of Object.entries(fieldErrors(err))) {
       const image = /^images\.(\d+)/.exec(path);
+      const [, row, field] = /^sizes\.(\d+)\.(\w+)$/.exec(path) ?? [];
+      const size = row ? values.sizes.at(Number(row)) : undefined;
       const text = TEXTS.some((name) => path === `${name}Bn` || path === `${name}En`);
       if (image) wrong.images ??= `${t.images.number(Number(image[1]) + 1)}: ${message}`;
-      else if (path === "images") wrong.images = sentence(message);
-      else if (text || FIELDS.includes(path)) wrong[path] = sentence(message);
-      else if (path.startsWith("tags.")) wrong.tags ??= sentence(message);
+      else if (path === "images" || path === "sizes" || text || FIELDS.includes(path)) wrong[path] = sentence(message);
+      else if (size && SIZE_FIELDS.some((name) => name === field)) {
+        wrong[sizeErrorKey(size.key, field as SizeField)] = sentence(message);
+      } else if (path.startsWith("tags.")) wrong.tags ??= sentence(message);
       else others.push(`${path}: ${message}`);
     }
     setErrors(wrong);
@@ -150,6 +223,7 @@ export function ProductForm({ product, categories, brands, onBrandAdded, onSaved
   const lang = language === "Bn" ? "bn" : "en";
   const text = (name: (typeof TEXTS)[number]) => `${name}${language}` as const;
   const title = product ? [product.nameBn, product.nameEn].filter(Boolean).join(" · ") : t.addTitle;
+  const mainSize = values.sizes.find((s) => s.isDefault);
   const languageName = language === "Bn" ? t.bangla : t.english;
 
   return (
@@ -174,13 +248,13 @@ export function ProductForm({ product, categories, brands, onBrandAdded, onSaved
           <h1 className="font-sans text-24 font-bold break-words text-ink">{title}</h1>
         </div>
         <div className="flex items-center gap-2">
-          {/* Works with AM-103, like Preview. */}
           {product ? (
             <button
               type="button"
-              disabled
-              title={en.admin.comingSoon.title}
-              className="inline-flex h-[34px] items-center gap-2 px-3.5 text-14 font-semibold text-red disabled:cursor-not-allowed disabled:opacity-50"
+              onClick={() => {
+                if (!saving) setDialog("delete");
+              }}
+              className="relative inline-flex h-[34px] items-center gap-2 px-3.5 text-14 font-semibold text-red before:absolute before:inset-x-0 before:-inset-y-[5px] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <Trash2 size={16} strokeWidth={2} aria-hidden="true" />
               {t.delete}
@@ -319,6 +393,38 @@ export function ProductForm({ product, categories, brands, onBrandAdded, onSaved
             onBusyChange={setBusy("images")}
             error={errors.images}
           />
+
+          <ProductPricing
+            size={mainSize}
+            errors={errors}
+            onChange={(changes) =>
+              setSizes((sizes) => sizes.map((s) => (s.key === mainSize?.key ? { ...s, ...changes } : s)))
+            }
+          />
+
+          <ProductSizes sizes={values.sizes} errors={errors} onChange={setSizes} />
+
+          <AdminCard title={t.seo.title}>
+            <div className="flex flex-col gap-3 p-4 md:p-5">
+              <TextInput
+                label={t.seo.metaTitle}
+                autoComplete="off"
+                maxLength={200}
+                value={values.metaTitle ?? ""}
+                onChange={(e) => set("metaTitle", e.target.value || null)}
+                error={errors.metaTitle}
+              />
+              <Textarea
+                label={t.seo.metaDescription}
+                rows={2}
+                maxLength={500}
+                value={values.metaDescription ?? ""}
+                onChange={(e) => set("metaDescription", e.target.value || null)}
+                error={errors.metaDescription}
+                className="[&_textarea]:min-h-[70px]"
+              />
+            </div>
+          </AdminCard>
         </div>
 
         <div className="grid min-w-0 gap-5">
@@ -395,9 +501,8 @@ export function ProductForm({ product, categories, brands, onBrandAdded, onSaved
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
-              disabled
-              title={en.admin.comingSoon.title}
-              className="h-control rounded-lg border border-border bg-sand text-16 font-semibold text-ink disabled:cursor-not-allowed disabled:opacity-50"
+              onClick={preview}
+              className="h-control rounded-lg border border-border bg-sand text-16 font-semibold text-ink hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               {t.preview}
             </button>
@@ -406,6 +511,36 @@ export function ProductForm({ product, categories, brands, onBrandAdded, onSaved
         </div>
       </div>
       {question}
+      {dialog === "delete" && product ? (
+        <DeleteProducts
+          count={1}
+          name={product.nameEn || product.nameBn}
+          hint={t.deleteHint}
+          onClose={() => setDialog(null)}
+          onConfirm={() => remove(product.id)}
+        />
+      ) : null}
+      {dialog === "preview" ? (
+        <Modal title={t.previewAsk.title} onClose={() => setDialog(null)}>
+          <p className="text-15 text-ink">
+            {values.status === "PUBLISHED" ? t.previewAsk.published : t.previewAsk.hidden}
+          </p>
+          <div className="mt-5 flex flex-wrap justify-end gap-2.5">
+            {product && product.sizes.length > 0 ? (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setDialog(null);
+                  window.open(routes.adminProductPreview(product.id), "_blank");
+                }}
+              >
+                {t.previewAsk.without}
+              </Button>
+            ) : null}
+            <Button onClick={() => void saveAndPreview()}>{t.previewAsk.save}</Button>
+          </div>
+        </Modal>
+      ) : null}
     </form>
   );
 }

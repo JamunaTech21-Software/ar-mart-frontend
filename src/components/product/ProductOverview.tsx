@@ -20,13 +20,15 @@ type ProductOverviewProps = {
   product: ProductDetail;
   whatsappUrl: string | null;
   deliveryHighlights: DeliveryHighlight[];
+  /** The order buttons are shown but do nothing. */
+  preview: boolean;
 };
 
 /**
  * Top of the product page (PDF 03): photos on the left, everything needed to order on the right.
  * The chosen size sets the price, the discount, the SKU and the stock.
  */
-export function ProductOverview({ product, whatsappUrl, deliveryHighlights }: ProductOverviewProps) {
+export function ProductOverview({ product, whatsappUrl, deliveryHighlights, preview }: ProductOverviewProps) {
   const [variantId, setVariantId] = useState(defaultVariant(product)?.id);
   const [quantity, setQuantity] = useState(1);
   const variant = product.variants.find((v) => v.id === variantId) ?? defaultVariant(product);
@@ -91,18 +93,20 @@ export function ProductOverview({ product, whatsappUrl, deliveryHighlights }: Pr
                 </Chip>
               ))}
             </div>
-            <OrderButtons product={product} variant={variant} quantity={quantity} onQuantityChange={setQuantity} />
-            {whatsappUrl ? (
-              <a
-                href={whatsappOrderHref(whatsappUrl, product, variant, quantity)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={buttonClasses({ variant: "whatsapp", fullWidth: true, className: "mt-3.5" })}
-              >
-                <MessageCircle size={16} strokeWidth={2} aria-hidden="true" />
-                {t.orderOnWhatsapp}
-              </a>
-            ) : null}
+            <div inert={preview}>
+              <OrderButtons product={product} variant={variant} quantity={quantity} onQuantityChange={setQuantity} />
+              {whatsappUrl ? (
+                <a
+                  href={whatsappOrderHref(whatsappUrl, product, variant, quantity)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={buttonClasses({ variant: "whatsapp", fullWidth: true, className: "mt-3.5" })}
+                >
+                  <MessageCircle size={16} strokeWidth={2} aria-hidden="true" />
+                  {t.orderOnWhatsapp}
+                </a>
+              ) : null}
+            </div>
           </>
         ) : null}
 

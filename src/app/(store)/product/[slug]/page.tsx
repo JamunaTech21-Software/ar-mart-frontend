@@ -1,20 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { ProductCard } from "@/components/catalog/ProductCard";
-import { productRow } from "@/components/catalog/product-grid";
-import { SectionHeader } from "@/components/home/SectionHeader";
 import { ActiveCategory } from "@/components/layout/ActiveCategory";
 import { PageFrame } from "@/components/layout/PageFrame";
-import { ProductOverview } from "@/components/product/ProductOverview";
-import { ProductReviews } from "@/components/product/ProductReviews";
-import { ProductTabs } from "@/components/product/ProductTabs";
-import { RatingSummary } from "@/components/product/RatingSummary";
+import { ProductView } from "@/components/product/ProductView";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { Alert } from "@/components/ui";
 import { routes } from "@/config/store";
 import { en } from "@/i18n/en";
-import type { ProductDetail } from "@/lib/api/product-types";
 import { getFirstReviews, getProduct } from "@/lib/data/product";
 import { getSitemapEntries } from "@/lib/data/seo";
 import { getStoreInfo } from "@/lib/data/shell";
@@ -74,54 +67,8 @@ async function Product({ params }: Pick<Props, "params">) {
     <PageFrame crumbs={[...crumbs, { label: product.nameEn }]} path={routes.product(slug)}>
       <JsonLd data={productJsonLd(product)} />
       {topCategory ? <ActiveCategory slug={topCategory.slug} /> : null}
-      {/* The keys reset the chosen size, quantity, photo and tab when another product opens. */}
-      <ProductOverview
-        key={`overview-${product.id}`}
-        product={product}
-        whatsappUrl={storeInfo?.whatsappUrl ?? null}
-        deliveryHighlights={storeInfo?.deliveryHighlights ?? []}
-      />
-      <ProductTabs
-        key={`tabs-${product.id}`}
-        tabs={[
-          ...textTab("description", en.productPage.description, product.descriptionEn),
-          ...textTab("usage", en.productPage.usage, product.usageEn),
-          {
-            id: "reviews",
-            label: en.productPage.reviews(product.rating.count),
-            content: <ProductReviews slug={slug} initial={reviews} />,
-          },
-        ]}
-        aside={<RatingSummary slug={slug} rating={product.rating} />}
-      />
-      <RelatedProducts product={product} />
+      <ProductView product={product} reviews={reviews} storeInfo={storeInfo} />
     </PageFrame>
-  );
-}
-
-/** The API sends these texts as sanitised HTML (AM-27). A product without the text has no such tab. */
-function textTab(id: string, label: string, html: string | null) {
-  if (!html) return [];
-  return [{ id, label, content: <div className="rich-text" dangerouslySetInnerHTML={{ __html: html }} /> }];
-}
-
-function RelatedProducts({ product }: { product: ProductDetail }) {
-  if (product.related.length === 0) return null;
-  return (
-    <section className="mt-[26px]">
-      <SectionHeader
-        title={en.productPage.related}
-        href={product.category ? routes.category(product.category.slug) : undefined}
-        linkLabel={en.home.viewAll}
-      />
-      <ul className={productRow}>
-        {product.related.slice(0, 4).map((item) => (
-          <li key={item.id}>
-            <ProductCard product={item} />
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }
 

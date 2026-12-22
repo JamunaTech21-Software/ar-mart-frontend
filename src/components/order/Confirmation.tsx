@@ -2,11 +2,14 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Check, Clock, MapPin, Phone, RotateCcw, Truck, X, type LucideIcon } from "lucide-react";
+import { PayOrder } from "@/components/payment/PayOrder";
 import { Alert, Button, ButtonLink, CheckoutSteps } from "@/components/ui";
 import { routes } from "@/config/store";
 import { en } from "@/i18n/en";
 import { isApiError } from "@/lib/api";
+import type { CardPayment } from "@/lib/api/checkout-types";
 import type { Order, OrderDetail, OrderProgress } from "@/lib/api/order-types";
+import { getPayment } from "@/lib/card-payment";
 import { cn } from "@/lib/cn";
 import { formatDay, formatMoment, formatTaka } from "@/lib/format";
 import { confirmationToken, getConfirmation } from "@/lib/order";
@@ -22,7 +25,26 @@ type State =
   | { status: "missing" }
   /** `placed`: ordered in this tab, so the order exists even though it cannot be shown. */
   | { status: "failed"; placed: boolean }
-  | { status: "ready"; detail: OrderDetail; justNow: boolean };
+  | { status: "ready"; detail: OrderDetail; justNow: boolean; open: OpenPayment | null };
+
+/** A card order that is not paid yet, and the key of this browser to pay it. null: it could not be started. */
+type OpenPayment = { token: string; payment: CardPayment | null };
+
+/** Asks whether the card payment has arrived, also when a bank sent the customer back to this page. */
+async function getOrder(orderNo: string): Promise<{ detail: OrderDetail; open: OpenPayment | null }> {
+  const detail = await getConfirmation(orderNo);
+  const token = confirmationToken(orderNo);
+  if (detail.order.status !== "AWAITING_PAYMENT" || !token) return { detail, open: null };
+  try {
+    const { order, payment } = await getPayment(orderNo, token);
+    // Without a payment it is paid, or Stripe could not be reached.
+    if (order.status === "AWAITING_PAYMENT") return { detail, open: { token, payment } };
+  } catch (err) {
+    if (!isApiError(err) || err.code !== "PAYMENT_EXPIRED") return { detail, open: { token, payment: null } };
+  }
+  // Paid or cancelled by now.
+  return { detail: await getConfirmation(orderNo), open: null };
+}
 
 /** Order confirmation, step 3 (PDF 06). It loads in the browser, which holds the key to the order. */
 export function Confirmation({ orderNo }: { orderNo: string }) {
@@ -30,9 +52,9 @@ export function Confirmation({ orderNo }: { orderNo: string }) {
 
   const load = useCallback(async () => {
     try {
-      const detail = await getConfirmation(orderNo);
+      const { detail, open } = await getOrder(orderNo);
       const age = Date.now() - new Date(detail.progress.receivedAt).getTime();
-      setState({ status: "ready", detail, justNow: age < JUST_NOW_MS });
+      setState({ status: "ready", detail, open, justNow: age < JUST_NOW_MS });
     } catch (err) {
       const missing = isApiError(err) && (err.status === 404 || err.isUnauthorized);
       setState(missing ? { status: "missing" } : { status: "failed", placed: confirmationToken(orderNo) !== null });
@@ -87,6 +109,22 @@ export function Confirmation({ orderNo }: { orderNo: string }) {
     <>
       <CheckoutSteps current={order.status === "AWAITING_PAYMENT" ? 1 : 3} className="mb-5 md:mb-7" />
       <Received order={order} expectedOn={progress.expectedDeliveryOn} />
+      {state.open ? (
+        <div className="mt-5">
+          {state.open.payment ? (
+            <PayOrder order={order} payment={state.open.payment} token={state.open.token} onChanged={load} />
+          ) : (
+            <div className="flex flex-wrap items-center gap-3">
+              <Alert tone="error" className="flex-1">
+                {en.payment.notStarted}
+              </Alert>
+              <Button variant="outline" onClick={() => void load()}>
+                {en.account.tryAgain}
+              </Button>
+            </div>
+          )}
+        </div>
+      ) : null}
       <div className="mt-5 grid gap-5 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <Card title={t.detailsTitle}>
           <Items order={order} />
@@ -124,6 +162,8 @@ const received = { title: t.receivedTitle, icon: Check, disc: "bg-primary text-w
 
 function Received({ order, expectedOn }: { order: Order; expectedOn: string | null }) {
   const { title, icon: Icon, disc } = heads[order.status] ?? received;
+  const notPaid =
+    order.status === "CANCELLED" && order.paymentMethod === "CARD" && ["UNPAID", "FAILED"].includes(order.paymentStatus);
   const chip = "inline-flex min-h-[34px] items-center rounded-pill border border-border-strong bg-white px-3.5 py-1 text-14 text-ink";
   return (
     <section className="flex flex-col items-center rounded-card border border-border bg-white px-4 pt-9 pb-7 text-center md:px-6 md:pb-9">
@@ -132,6 +172,7 @@ function Received({ order, expectedOn }: { order: Order; expectedOn: string | nu
       </span>
       <h1 className="mt-4 text-22 font-bold text-ink md:text-28">{title}</h1>
       {order.status === "PENDING" ? <p className="mt-2 text-16 text-muted">{t.receivedText}</p> : null}
+      {notPaid ? <p className="mt-2 text-16 text-muted">{t.cancelledNotPaid}</p> : null}
       <ul className="mt-5 flex flex-wrap justify-center gap-2.5">
         <li className={chip}>
           {t.number}&nbsp;<strong className="font-semibold">#{order.orderNo}</strong>

@@ -1,4 +1,5 @@
 import type { Cart } from "./cart-types";
+import type { OrderStatusCode } from "./order-types";
 
 export type DeliveryZone = {
   id: number;
@@ -28,14 +29,31 @@ export type CheckoutOptions = {
   }[];
   freeDeliveryOver: number | null;
   minimumOrder: number;
+  /** For the card fields of Stripe; null while Card is not available. */
+  stripePublishableKey: string | null;
 };
 
 /** GET /checkout/quote: the cart with the delivery charge for one thana. */
 export type CheckoutQuote = { zone: DeliveryZone; cart: Cart };
 
+/** What the browser needs to pay an order by card (AM-59). */
+export type CardPayment = {
+  clientSecret: string;
+  publishableKey: string;
+  /** Not paid by then: the order is cancelled. */
+  expiresAt: string;
+};
+
+type PaidOrder = { orderNo: string; status: OrderStatusCode };
+
+/** POST /orders/{orderNo}/payment; `payment: null`: nothing left to pay. */
+export type OrderPayment = { order: PaidOrder; payment: CardPayment | null };
+
 /** POST /checkout (AM-57); only the parts used so far. */
 export type PlacedOrder = {
-  order: { orderNo: string };
+  order: PaidOrder;
+  /** Card orders. null with status AWAITING_PAYMENT: Stripe could not be reached. */
+  payment: CardPayment | null;
   /** Opens the confirmation in this browser. */
   confirmationToken: string;
 };

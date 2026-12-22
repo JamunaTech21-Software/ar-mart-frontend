@@ -1,12 +1,12 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { Alert, Toast } from "@/components/ui";
 import { routes } from "@/config/store";
 import { en } from "@/i18n/en";
 import { openCart } from "@/lib/cart";
 import { clearNotice, useNotice } from "@/lib/notice";
+import { WithPathname } from "./WithPathname";
 
 const SHOW_MS = 6000;
 
@@ -15,8 +15,12 @@ const SHOW_MS = 6000;
  * On desktop it starts below the cart button of the header, so the new total stays visible.
  */
 export function NoticeBar() {
+  return <WithPathname>{(pathname) => <NoticeBarView pathname={pathname} />}</WithPathname>;
+}
+
+function NoticeBarView({ pathname }: { pathname: string }) {
   const notice = useNotice();
-  const onCartPage = usePathname() === routes.cart;
+  const onCartPage = pathname === routes.cart;
 
   useEffect(() => {
     if (!notice) return;

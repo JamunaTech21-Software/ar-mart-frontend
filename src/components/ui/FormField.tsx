@@ -159,7 +159,37 @@ export function PasswordInput({
 // ----------------------------------------------------------------- phone input
 
 /** Phone input with the "+88" prefix (PDF 24, 05, 07, 08). */
-export function PhoneInput({ id, label, required, hint, error, className, ...rest }: TextInputProps) {
+export function PhoneInput(props: TextInputProps) {
+  return (
+    <PrefixInput
+      type="tel"
+      inputMode="numeric"
+      autoComplete="tel-national"
+      prefixText={en.common.phonePrefix}
+      prefixClass="w-[50px]"
+      {...props}
+    />
+  );
+}
+
+/** Amount in Taka with the "৳" prefix (PDF 16). */
+export function MoneyInput(props: TextInputProps) {
+  return (
+    <PrefixInput inputMode="decimal" autoComplete="off" prefixText={en.common.taka} prefixClass="w-[34px]" {...props} />
+  );
+}
+
+function PrefixInput({
+  id,
+  label,
+  required,
+  hint,
+  error,
+  className,
+  prefixText,
+  prefixClass,
+  ...rest
+}: TextInputProps & { prefixText: string; prefixClass: string }) {
   const autoId = useId();
   const fieldId = id ?? autoId;
   return (
@@ -172,15 +202,15 @@ export function PhoneInput({ id, label, required, hint, error, className, ...res
       >
         <span
           aria-hidden="true"
-          className="flex w-[50px] shrink-0 items-center justify-center border-r border-border-strong bg-sand text-15 font-semibold text-muted"
+          className={cn(
+            "flex shrink-0 items-center justify-center border-r border-border-strong bg-sand text-15 font-semibold text-muted",
+            prefixClass,
+          )}
         >
-          {en.common.phonePrefix}
+          {prefixText}
         </span>
         <input
           id={fieldId}
-          type="tel"
-          inputMode="numeric"
-          autoComplete="tel-national"
           required={required}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy(fieldId, hint, error)}

@@ -53,6 +53,24 @@ export function formatMoment(iso: string): string {
 
 const hourFormat = new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: "Asia/Dhaka" });
 
+const shortMomentFormat = new Intl.DateTimeFormat("en-US", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+  timeZone: "Asia/Dhaka",
+});
+
+/** Admin lists: "10 Dec, 3:12 PM" in Bangladesh time, with the year when it is not this year (PDF 13). */
+export function formatShortMoment(iso: string, { now = new Date(), withYear = false } = {}): string {
+  const parts = (d: Date) => Object.fromEntries(shortMomentFormat.formatToParts(d).map(({ type, value }) => [type, value]));
+  const p = parts(new Date(iso));
+  const year = !withYear && p.year === parts(now).year ? "" : ` ${p.year}`;
+  return `${p.day} ${p.month}${year}, ${p.hour}:${p.minute} ${p.dayPeriod}`;
+}
+
 /** Hour of the day in Bangladesh, 0 to 23. */
 export function dhakaHour(date: Date): number {
   return Number(hourFormat.format(date));
