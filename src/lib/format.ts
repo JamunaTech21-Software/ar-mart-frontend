@@ -80,3 +80,9 @@ export function dhakaHour(date: Date): number {
 export function formatDate(iso: string): string {
   return dateFormat.format(new Date(iso));
 }
+
+/** Admin lists: "10 Dec" in Bangladesh time, with the year when it is not this year (PDF 18). */
+export function formatShortDay(iso: string, now = new Date()): string {
+  const [date, today] = [formatDate(iso), formatDate(now.toISOString())];
+  return date.slice(-4) === today.slice(-4) ? date.slice(0, -5) : date;
+}

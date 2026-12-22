@@ -202,7 +202,8 @@ function toGroups({ orders, products, customers }: AdminSearchResult): { title: 
     {
       title: t.customers,
       options: customers.map((c) => ({
-        href: routes.adminCustomer(c.id),
+        // A customer is a phone number (AM-125); an account without one is found by its email.
+        href: c.phone ? routes.adminCustomer(c.phone) : `${routes.adminCustomers}?q=${encodeURIComponent(c.email ?? c.name)}`,
         content: <TwoLines first={c.name} second={[c.phone, c.email].filter(Boolean).join(" · ")} />,
       })),
     },

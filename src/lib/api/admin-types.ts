@@ -356,3 +356,68 @@ export type AdminManualQuote = { zone: DeliveryZone | null; cart: Cart };
 
 /** POST /admin/orders */
 export type AdminManualOrderCreated = { order: AdminOrderPage; sms: "SENT" | "FAILED" | "NONE" };
+
+export type AdminCustomerSegment = "NEW" | "REPEAT" | "VIP" | "RETURNS";
+
+/** GET /admin/customers (AM-125): one row per phone number. Name and district are of the last order. */
+export type AdminCustomerRow = {
+  phone: string;
+  name: string;
+  email: string | null;
+  district: { id: number; nameBn: string; nameEn: string };
+  /** Not cancelled. */
+  orders: number;
+  /** Delivered orders, Taka. */
+  totalSpent: number;
+  returned: number;
+  firstOrderAt: string;
+  lastOrderAt: string;
+  segment: AdminCustomerSegment;
+  hasAccount: boolean;
+  blocked: boolean;
+};
+
+export type AdminCustomersMeta = PageMeta & {
+  /** The four cards; the same for every filter. */
+  kpis: { totalCustomers: number; newThisMonth: number; repeatRate: number; averageOrderValue: number };
+};
+
+/** POST /admin/customers/sms (AM-127). */
+export type AdminCustomerSmsResult = { recipients: number; sent: number; failed: number; skipped: number; parts: number };
+
+type AdminPlace = { id: number; nameBn: string; nameEn: string };
+
+/** GET /admin/customers/{phone} (AM-126). */
+export type AdminCustomerPage = {
+  customer: AdminCustomerRow;
+  /** Delivered orders, Taka. */
+  averageOrderValue: number;
+  lastAddress: { division: AdminPlace; district: AdminPlace; thana: AdminPlace; addressLine: string };
+  /** null: a guest only, so there is nothing to block. */
+  account: {
+    id: number;
+    name: string;
+    email: string | null;
+    status: "ACTIVE" | "BLOCKED";
+    createdAt: string;
+    lastLoginAt: string | null;
+    statusChangedAt: string | null;
+    /** Staff name. */
+    statusChangedBy: string | null;
+    addresses: {
+      id: number;
+      label: string;
+      recipientName: string;
+      phone: string;
+      division: AdminPlace;
+      district: AdminPlace;
+      thana: AdminPlace;
+      addressLine: string;
+      isDefault: boolean;
+    }[];
+  } | null;
+  /** Newest first, at most 200. */
+  orders: AdminOrderRow[];
+  /** All orders, cancelled ones too. */
+  orderCount: number;
+};
