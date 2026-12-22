@@ -13,6 +13,7 @@ import { fieldErrors, focusFirstError } from "@/lib/forms";
 import { usePlaces } from "@/lib/places";
 import { AccountCard } from "./AccountCard";
 import { PlaceFields } from "./PlaceFields";
+import { showSuccess } from "@/lib/notice";
 
 const t = en.account.addresses;
 const LABELS: AddressLabel[] = ["HOME", "OFFICE", "OTHER"];
@@ -78,6 +79,7 @@ export function AddressForm({ address, customer }: { address?: Address; customer
     setBusy(true);
     try {
       await (address ? api.patch(`/me/addresses/${address.id}`, body) : api.post("/me/addresses", body));
+      showSuccess(address ? en.notices.addressUpdated : en.notices.addressAdded);
       close();
     } catch (err) {
       const byField: Errors = fieldErrors(err);
@@ -93,6 +95,7 @@ export function AddressForm({ address, customer }: { address?: Address; customer
     setErrors({});
     try {
       await api.delete(`/me/addresses/${id}`);
+      showSuccess(en.notices.addressDeleted);
       close();
     } catch (err) {
       setErrors({ form: userMessage(err) });

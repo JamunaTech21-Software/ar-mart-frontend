@@ -14,7 +14,7 @@ type Errors = { name?: string; phone?: string; code?: string; form?: string };
 
 type PhoneFormProps = {
   mode: "login" | "register";
-  onSignedIn: () => void;
+  onSignedIn: (isNew: boolean) => void;
   /** The number has no account yet: the Register tab must ask for a name. */
   onNewNumber: () => void;
 };
@@ -70,9 +70,9 @@ export function PhoneForm({ mode, onSignedIn, onNewNumber }: PhoneFormProps) {
     if (found.name || found.code) return;
     setBusy(true);
     try {
-      await verifyOtp({ phone: number, code, ...(register ? { name: name.trim() } : {}) });
+      const { data } = await verifyOtp({ phone: number, code, ...(register ? { name: name.trim() } : {}) });
       // Stays busy: the next page is opening.
-      onSignedIn();
+      onSignedIn(data.isNewCustomer);
     } catch (err) {
       setBusy(false);
       if (isApiError(err) && err.code === "REGISTRATION_REQUIRED") {

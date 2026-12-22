@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import { Heart } from "lucide-react";
-import { signInPath } from "@/config/store";
+import { routes, signInPath } from "@/config/store";
 import { en } from "@/i18n/en";
 import { isApiError, userMessage } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { showError } from "@/lib/notice";
+import { showError, showSuccess } from "@/lib/notice";
 import { useSession } from "@/lib/session";
 import { saveToWishlist, useWishlist } from "@/lib/wishlist";
 
@@ -36,6 +36,8 @@ export function WishlistButton({ productId, name, iconSize, idleClass, className
     setBusy(true);
     try {
       await saveToWishlist(productId, !saved);
+      if (saved) showSuccess(en.notices.wishlistRemoved(name));
+      else showSuccess(en.notices.wishlistAdded(name), { label: en.notices.viewWishlist, href: routes.wishlist });
     } catch (err) {
       if (isApiError(err) && err.isUnauthorized) return signIn();
       showError(userMessage(err));

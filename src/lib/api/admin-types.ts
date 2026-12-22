@@ -257,6 +257,11 @@ export type AdminOrderPage = {
   }[];
 };
 
+export type CallResult = "NO_ANSWER" | "CALL_LATER" | "CONFIRMED";
+
+/** POST /admin/orders/{no}/calls (AM-114). */
+export type AdminCallLogged = { order: AdminOrderPage; sms: "SENT" | "FAILED" | "NONE" };
+
 /** PATCH /admin/orders/{no}/status. */
 export type AdminStatusChanged = { order: AdminOrderRow; sms: "SENT" | "FAILED" | "NONE" };
 

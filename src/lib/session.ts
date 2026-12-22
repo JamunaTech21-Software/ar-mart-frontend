@@ -4,6 +4,8 @@ import { useSyncExternalStore } from "react";
 import { routes } from "@/config/store";
 import { api, isApiError } from "@/lib/api";
 import type { Customer } from "@/lib/api/auth-types";
+import { en } from "@/i18n/en";
+import { flashSuccess } from "@/lib/notice";
 
 /*
  * Who is signed in (AM-51). The login cookies are HttpOnly, so the browser has to ask GET /me; the API
@@ -43,6 +45,7 @@ export function updateCustomer(customer: Customer) {
 
 export async function signOut() {
   await api.post("/auth/logout");
+  flashSuccess(en.notices.signedOut);
   window.location.replace(routes.home);
 }
 

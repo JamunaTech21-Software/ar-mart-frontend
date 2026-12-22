@@ -9,6 +9,7 @@ import type { AdminCategory } from "@/lib/api/admin-types";
 import { showInShop } from "@/lib/show-in-shop";
 import { CategoryForm } from "./CategoryForm";
 import { CategoryTable, editButtonId } from "./CategoryTable";
+import { showSuccess } from "@/lib/notice";
 
 const t = en.admin.categories;
 /** Several steps with the arrow keys are saved together. */
@@ -54,6 +55,7 @@ export function Categories() {
         try {
           for (const [parentId, ids] of levels) await api.put("/admin/categories/order", { parentId, ids });
           showInShop();
+          showSuccess(en.notices.admin.orderSaved);
         } catch (err) {
           setError(adminErrorMessage(err));
           await fetchTree();
@@ -103,6 +105,7 @@ export function Categories() {
       });
       setTree((now) => now && now.map(change));
       showInShop();
+      showSuccess((showInMenu ? en.notices.admin.inMenu : en.notices.admin.notInMenu)(category.nameEn));
     } catch (err) {
       setError(adminErrorMessage(err));
     } finally {
@@ -127,6 +130,7 @@ export function Categories() {
 
   async function saved(category: AdminCategory) {
     showInShop();
+    showSuccess(en.notices.admin.categorySaved(category.nameEn));
     await load();
     if (editing) closeEdit(category.id);
   }
@@ -178,6 +182,7 @@ export function Categories() {
             if (editing?.id === deleting.id) setEditing(null);
             setDeleting(null);
             showInShop();
+            showSuccess(en.notices.admin.categoryDeleted(deleting.nameEn));
             void load();
           }}
         />

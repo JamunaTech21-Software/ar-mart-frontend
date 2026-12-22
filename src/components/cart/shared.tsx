@@ -7,6 +7,7 @@ import { en } from "@/i18n/en";
 import { userMessage } from "@/lib/api";
 import type { CartLine, CartSummary } from "@/lib/api/cart-types";
 import { loadCart, setLineQuantity, useCart } from "@/lib/cart";
+import { showSuccess } from "@/lib/notice";
 import { cn } from "@/lib/cn";
 import { formatTaka } from "@/lib/format";
 
@@ -18,19 +19,24 @@ const t = en.cart;
 export function useCartChange(titleRef: RefObject<HTMLElement | null>) {
   const [error, setError] = useState<string | null>(null);
 
-  async function run(change: () => Promise<void>) {
+  async function run(change: () => Promise<void>): Promise<boolean> {
     setError(null);
     try {
       await change();
+      return true;
     } catch (err) {
       setError(userMessage(err));
+      return false;
     }
   }
 
   function changeLine(line: CartLine, quantity: number) {
     // The bin disappears with its line, so the focus needs another place.
     if (quantity === 0) titleRef.current?.focus();
-    return run(() => setLineQuantity(line.id, quantity));
+    return run(async () => {
+      await setLineQuantity(line.id, quantity);
+      if (quantity === 0) showSuccess(en.notices.cartRemoved(en.product.cardTitle(line.product.nameEn, line.variant.labelEn)));
+    });
   }
 
   return { error, run, changeLine };

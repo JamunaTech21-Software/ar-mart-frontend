@@ -17,6 +17,7 @@ import { ListSearch } from "../ListSearch";
 import { DeleteProducts } from "./DeleteProducts";
 import { ImportExport } from "./ImportExport";
 import { ProductRows, productName } from "./ProductRows";
+import { showSuccess } from "@/lib/notice";
 
 const t = en.admin.products;
 const STOCK = ["IN_STOCK", "LOW_STOCK", "OUT_OF_STOCK"] as const;
@@ -51,7 +52,12 @@ export function Products() {
   const [bulkBusy, setBulkBusy] = useState(false);
   const [deleting, setDeleting] = useState<Deleting | null>(null);
   const [transfer, setTransfer] = useState(false);
-  const [notice, setNotice] = useState<Notice | null>(null);
+  const [notice, setInline] = useState<Notice | null>(null);
+  /** A success goes to the message at the top right (PDF 32); problems stay on the page. */
+  function setNotice(next: Notice | null) {
+    setInline(next?.tone === "success" ? null : next);
+    if (next?.tone === "success") showSuccess(next.lines.join(" "));
+  }
   const noticeRef = useRef<HTMLDivElement>(null);
   const request = useRef<AbortController | null>(null);
 
@@ -131,6 +137,7 @@ export function Products() {
       });
       setLoaded((now) => now && { ...now, rows: now.rows.map((r) => (r.id === data.id ? data : r)) });
       showInShop();
+      showSuccess((publish ? en.notices.admin.published : en.notices.admin.unpublished)(productName(product)));
       // The product may not belong into the filtered list any more.
       if (status) await load();
     } catch (err) {
