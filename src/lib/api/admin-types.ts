@@ -527,3 +527,54 @@ export type AdminHomeSectionKey =
   | "TESTIMONIALS";
 export type AdminHomeSection = { key: AdminHomeSectionKey; enabled: boolean };
 export type AdminAnnouncement = { textBn: string | null; textEn: string | null; isActive: boolean };
+
+/** GET /admin/dashboard (PDF 12, AM-138). */
+export type AdminDashboard = {
+  /** Today in Bangladesh, "2026-12-23". */
+  date: string;
+  sales: { today: number; yesterday: number; changePercent: number | null };
+  orders: { today: number; yesterday: number; change: number };
+  pendingOrders: number;
+  lowStock: { items: number; outOfStock: number; threshold: number };
+  ordersByStatus: { from: string; to: string; PENDING: number; CONFIRMED: number; SHIPPED: number; DELIVERED: number; CANCELLED: number };
+  topProducts: { productId: number; variantId: number; nameBn: string; nameEn: string; sizeBn: string; sizeEn: string; imageUrl: string | null; unitsSold: number }[];
+  lowStockList: { productId: number; variantId: number; nameBn: string; nameEn: string; sizeBn: string; sizeEn: string; stock: number; threshold: number }[];
+};
+/** GET /admin/dashboard/sales (AM-139). */
+export type AdminSalesDay = { date: string; orders: number; sales: number };
+
+/** Settings › Delivery & payments (PDF 21, AM-141, AM-142). */
+export type AdminZonePlace = { id: number; nameBn: string; nameEn: string };
+export type AdminDeliveryZone = {
+  id: number;
+  nameBn: string;
+  nameEn: string;
+  coversBn: string;
+  coversEn: string;
+  charge: number;
+  etaBn: string;
+  etaEn: string;
+  etaDays: number;
+  isActive: boolean;
+  isDefault: boolean;
+  districts: AdminZonePlace[];
+  thanas: (AdminZonePlace & { districtId: number })[];
+};
+export type AdminZoneSaved = AdminDeliveryZone & { moved: { kind: "district" | "thana"; id: number; fromZoneId: number }[] };
+export type AdminPaymentMethodCode = "COD" | "BKASH" | "NAGAD" | "CARD";
+export type AdminPaymentMethod = {
+  method: AdminPaymentMethodCode;
+  isEnabled: boolean;
+  nameBn: string;
+  nameEn: string;
+  descriptionBn: string;
+  descriptionEn: string;
+  ready: boolean;
+  notReadyReason: string | null;
+};
+export type AdminDeliveryPayments = {
+  freeDeliveryOver: number | null;
+  minimumOrder: number;
+  unpaidOrderMinutes: number;
+  methods: AdminPaymentMethod[];
+};

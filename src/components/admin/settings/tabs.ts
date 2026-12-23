@@ -3,7 +3,7 @@ import { en } from "@/i18n/en";
 
 const t = en.admin.settings;
 
-/** Tabs of the settings page (PDF 21). Only "Staff & roles" is built; the others come in Phase 9. */
+/** Tabs of the settings page (PDF 21). Notifications and Taxes & invoice show "Coming soon". */
 export const settingsTabs = [
   { href: routes.adminSettings, label: t.store },
   { href: routes.adminSettingsDelivery, label: t.delivery },
