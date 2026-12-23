@@ -578,3 +578,16 @@ export type AdminDeliveryPayments = {
   unpaidOrderMinutes: number;
   methods: AdminPaymentMethod[];
 };
+
+/** Settings › Store (AM-143). */
+export type AdminSocialPlatform = "facebook" | "instagram" | "youtube" | "linkedin" | "tiktok" | "whatsapp";
+export type AdminStoreDetails = {
+  taglineBn: string | null;
+  taglineEn: string | null;
+  hotline: string | null;
+  whatsapp: string | null;
+  email: string | null;
+  addressBn: string | null;
+  addressEn: string | null;
+  socialLinks: { platform: AdminSocialPlatform; url: string }[];
+};
